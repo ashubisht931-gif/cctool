@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>CCTool v2.0 — Compensatory Controls Hub</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css"/>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#fff;--bg2:#f5f4f2;--bg3:#eeecea;
+  --tx:#1a1a18;--tx2:#5f5e5a;--tx3:#888780;
+  --bd:rgba(0,0,0,.10);--bd2:rgba(0,0,0,.18);
+  --p50:#EEEDFE;--p600:#534AB7;--p800:#3C3489;
+  --t50:#E1F5EE;--t600:#0F6E56;--t800:#085041;
+  --b50:#E6F1FB;--b600:#185FA5;--b800:#0C447C;
+  --a50:#FAEEDA;--a400:#EF9F27;--a600:#854F0B;
+  --r50:#FCEBEB;--r600:#A32D2D;--r800:#791F1F;
+  --g50:#EAF3DE;--g600:#3B6D11;
+  --pk50:#FBEAF0;--pk600:#993556;
+  --ft-bg:#1A0A2E;--ft-card:#2D1B4E;--ft-acc:#C084FC;--ft-bdr:#7C3AED;
+  --ft-row:#F5F0FF;--ft-glow:rgba(192,132,252,.15);
+  --radius:8px;--radiuslg:12px;
+  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;
+  --mono:'SFMono-Regular','Consolas','Liberation Mono',monospace;
+}
+body{font-family:var(--font);background:var(--bg3);color:var(--tx);font-size:14px;min-height:100vh;display:flex;flex-direction:column}
+*,*::before,*::after{line-height:1.5}
+
+/* TOPBAR */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:11px 22px;background:var(--bg);border-bottom:.5px solid var(--bd);position:sticky;top:0;z-index:100;flex-shrink:0;gap:10px;flex-wrap:wrap}
+.topbar-left{display:flex;align-items:center;gap:12px}
+.logo-badge{background:var(--ft-card);color:var(--ft-acc);font-size:10px;font-weight:700;letter-spacing:.06em;padding:3px 9px;border-radius:99px;text-transform:uppercase;border:.5px solid var(--ft-bdr)}
+.topbar-title{font-size:15px;font-weight:500}
+.topbar-sub{font-size:11px;color:var(--tx2);margin-top:1px}
+.topbar-right{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:var(--radius);border:.5px solid var(--bd2);background:var(--bg);color:var(--tx);font-size:12px;font-family:var(--font);cursor:pointer;transition:background .12s;white-space:nowrap}
+.btn:hover{background:var(--bg2)}.btn.primary{background:var(--p600);color:#fff;border-color:var(--p600)}.btn.primary:hover{background:var(--p800)}
+.btn.ft{background:var(--ft-card);color:var(--ft-acc);border-color:var(--ft-bdr)}.btn.ft:hover{background:#3B1F60}
+.btn.success{background:var(--t50);color:var(--t600);border-color:rgba(15,110,86,.25)}
+.btn.danger{background:var(--r50);color:var(--r600);border-color:rgba(162,45,45,.25)}
+.btn:disabled{opacity:.45;cursor:default}
+
+/* NAV */
+.nav-tabs{display:flex;padding:0 22px;background:var(--bg);border-bottom:.5px solid var(--bd);gap:2px;overflow-x:auto;flex-shrink:0}
+.nav-tab{padding:9px 14px;font-size:12px;cursor:pointer;border-bottom:2px solid transparent;color:var(--tx2);white-space:nowrap;user-select:none;transition:color .12s}
+.nav-tab:hover{color:var(--tx)}.nav-tab.active{color:var(--p600);border-bottom-color:var(--p600);font-weight:500}
+.nav-tab.ft.active{color:var(--ft-acc);border-bottom-color:var(--ft-bdr)}
+
+/* LAYOUT */
+.app-body{display:grid;grid-template-columns:218px 1fr;flex:1;min-height:0}
+
+/* SIDEBAR */
+.sidebar{background:var(--bg);border-right:.5px solid var(--bd);padding:14px 0 24px;overflow-y:auto}
+.sidebar-label{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--tx3);padding:9px 16px 4px}
+.cat-btn{display:flex;align-items:center;gap:9px;width:calc(100% - 14px);margin:1px 7px;padding:6px 10px;background:none;border:none;border-radius:var(--radius);cursor:pointer;font-size:12px;color:var(--tx2);text-align:left;transition:background .1s;font-family:var(--font)}
+.cat-btn:hover{background:var(--bg2);color:var(--tx)}.cat-btn.active{background:var(--p50);color:var(--p600);font-weight:500}
+.cat-btn.ft-btn.active{background:var(--ft-row);color:var(--ft-bdr)}
+.cat-icon{width:26px;height:26px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.cat-count{margin-left:auto;font-size:10px;padding:1px 6px;border-radius:99px;background:var(--bg2);color:var(--tx2);font-weight:500}
+.cat-btn.active .cat-count{background:#AFA9EC;color:#26215C}
+.cat-btn.ft-btn.active .cat-count{background:#DDD6FE;color:#4C1D95}
+.sdiv{height:.5px;background:var(--bd);margin:8px 14px}
+
+/* CONTENT */
+.content{padding:18px 22px;overflow-y:auto;background:var(--bg3)}
+.tab-pane{display:none}.tab-pane.active{display:block}
+
+/* STATS */
+.stat-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin-bottom:14px}
+.stat-card{background:var(--bg);border:.5px solid var(--bd);border-radius:var(--radius);padding:12px 14px}
+.stat-card.ft-card{background:var(--ft-bg);border-color:var(--ft-bdr)}
+.stat-label{font-size:10px;color:var(--tx2);margin-bottom:4px}
+.stat-card.ft-card .stat-label{color:#A78BFA}
+.stat-val{font-size:24px;font-weight:500;line-height:1}
+.stat-sub{font-size:10px;margin-top:3px}
+.cp{color:var(--p600)}.ct{color:var(--t600)}.cr{color:var(--r600)}.ca{color:var(--a600)}.cft{color:var(--ft-acc)}
+
+/* FRONTIER BANNER */
+.ft-banner{background:var(--ft-bg);border:.5px solid var(--ft-bdr);border-radius:var(--radius);padding:10px 16px;margin-bottom:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ft-banner-body{flex:1;min-width:200px}
+.ft-banner-title{font-size:12px;font-weight:600;color:var(--ft-acc)}
+.ft-banner-sub{font-size:11px;color:#A78BFA;margin-top:1px}
+.ft-banner-stats{display:flex;gap:14px;flex-shrink:0}
+.ft-bstat{text-align:center}
+.ft-bstat-n{font-size:20px;font-weight:600;line-height:1}
+.ft-bstat-l{font-size:10px;color:#A78BFA;margin-top:1px}
+
+/* TOOLBAR */
+.toolbar-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px}
+.section-title{font-size:12px;font-weight:500}
+.section-sub{font-size:11px;color:var(--tx2);margin-top:1px}
+.chip-row{display:flex;gap:5px;flex-wrap:wrap}
+.chip{font-size:11px;padding:3px 10px;border-radius:99px;border:.5px solid var(--bd2);background:var(--bg);color:var(--tx2);cursor:pointer;user-select:none;transition:background .1s}
+.chip:hover{background:var(--bg2)}.chip.active{background:var(--p600);color:#fff;border-color:var(--p600)}
+.chip.ft-chip.active{background:var(--ft-card);color:var(--ft-acc);border-color:var(--ft-bdr)}
+
+/* TABLE */
+.table-wrap{background:var(--bg);border:.5px solid var(--bd);border-radius:var(--radiuslg);overflow:hidden;margin-bottom:14px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead th{font-size:9px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--tx2);padding:8px 11px;background:var(--bg2);border-bottom:.5px solid var(--bd);text-align:left;white-space:nowrap}
+tbody td{padding:7px 11px;border-bottom:.5px solid var(--bd);vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+tbody tr{cursor:pointer;transition:background .1s}
+tbody tr:hover td{background:var(--bg2)}
+tbody tr.ft-row td{background:#FAF5FF}
+tbody tr.ft-row:hover td{background:#EDE9FE}
+tbody tr.selected td{background:var(--p50)}
+.ctrl-id{font-family:var(--mono);font-size:10px;background:var(--bg2);padding:2px 6px;border-radius:4px;white-space:nowrap}
+.ctrl-id.ft{background:#EDE9FE;color:#6D28D9;font-weight:600}
+.badge{display:inline-flex;align-items:center;gap:3px;font-size:10px;padding:1px 7px;border-radius:99px;font-weight:500;white-space:nowrap}
+.b-pass{background:var(--t50);color:var(--t800)}.b-fail{background:var(--r50);color:var(--r800)}
+.b-warn{background:var(--a50);color:var(--a600)}.b-pend{background:var(--bg2);color:var(--tx2)}
+.tier-ft{font-size:10px;padding:1px 7px;border-radius:99px;background:var(--ft-card);color:var(--ft-acc);border:.5px solid var(--ft-bdr);font-weight:700}
+.tier-cr{font-size:10px;padding:1px 7px;border-radius:99px;background:var(--b50);color:var(--b800);font-weight:600}
+.sev-dot{width:6px;height:6px;border-radius:50%;display:inline-block;margin-right:3px;vertical-align:middle}
+.sc{background:#E24B4A}.sh{background:#EF9F27}.sm{background:#378ADD}.sl{background:#1D9E75}
+.run-btn{font-size:10px;padding:3px 9px;border-radius:var(--radius);border:.5px solid var(--bd2);background:var(--bg);cursor:pointer;font-family:var(--font);color:var(--tx)}
+.run-btn:hover{background:var(--bg2)}.run-btn.ft{border-color:var(--ft-bdr);color:var(--ft-acc);background:#FAF5FF}
+.pt-pill{font-family:var(--mono);font-size:9px;padding:1px 6px;border-radius:4px;background:#2D1B4E;color:#C084FC;white-space:nowrap}
+.vm-pill{font-family:var(--mono);font-size:9px;padding:1px 6px;border-radius:4px;background:#E6F1FB;color:#0C447C;white-space:nowrap}
+
+/* SCAN DROP */
+.scan-drop{border:1.5px dashed var(--bd2);border-radius:var(--radiuslg);padding:14px 20px;display:flex;align-items:center;gap:12px;background:var(--bg2);cursor:pointer;transition:border-color .15s;margin-bottom:14px}
+.scan-drop:hover,.scan-drop.drag{border-color:var(--ft-bdr);background:var(--ft-row)}
+.scan-tag{display:inline-flex;align-items:center;gap:4px;font-size:10px;padding:2px 7px;border-radius:99px;background:var(--ft-card);color:var(--ft-acc);border:.5px solid var(--ft-bdr);margin:2px}
+
+/* CHARTS */
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.chart-card{background:var(--bg);border:.5px solid var(--bd);border-radius:var(--radiuslg);padding:14px}
+.chart-card.ft{background:var(--ft-bg);border-color:var(--ft-bdr)}
+.chart-title{font-size:12px;font-weight:500;margin-bottom:2px;display:flex;align-items:center;gap:5px}
+.chart-card.ft .chart-title{color:var(--ft-acc)}
+.chart-sub{font-size:10px;color:var(--tx2);margin-bottom:10px}
+.chart-card.ft .chart-sub{color:#A78BFA}
+.chart-wrap{position:relative;height:200px}
+.chart-wrap.tall{height:240px}
+
+/* HEAT MAP */
+.heat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-bottom:14px}
+.heat-cell{padding:12px;border-radius:var(--radius);font-size:11px;text-align:center;cursor:pointer;transition:all .15s;border:.5px solid transparent}
+.heat-cell:hover{transform:translateY(-2px);box-shadow:0 4px 10px rgba(0,0,0,.1)}
+.heat-name{font-weight:600;display:block;margin-bottom:2px;font-size:11px}
+.heat-score{font-size:20px;font-weight:500;display:block}
+.heat-sub{font-size:9px;margin-top:2px;opacity:.75;display:block}
+.hft{background:var(--ft-bg);color:var(--ft-acc);border-color:var(--ft-bdr)}
+.hc{background:var(--r50);color:var(--r800);border-color:rgba(162,45,45,.2)}
+.hh{background:var(--a50);color:#633806}
+.hm{background:var(--b50);color:var(--b800)}
+.hg{background:var(--t50);color:var(--t800)}
+.hn{background:var(--bg2);color:var(--tx2);border-color:var(--bd)}
+
+/* DETAIL PANEL */
+.detail-panel{background:var(--bg);border:.5px solid var(--bd);border-radius:var(--radiuslg);padding:16px;margin-bottom:14px}
+.detail-panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.detail-panel-title{font-size:12px;font-weight:500;display:flex;align-items:center;gap:7px}
+.prog-wrap{height:4px;background:var(--bg3);border-radius:99px;overflow:hidden;margin-top:4px}
+.prog-fill{height:4px;border-radius:99px;transition:width .6s ease}
+
+/* FRONTIER CARDS */
+.ft-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}
+.ft-card{background:var(--ft-bg);border:.5px solid var(--ft-bdr);border-radius:var(--radiuslg);padding:14px;cursor:pointer;transition:all .15s;position:relative;overflow:hidden}
+.ft-card:hover{border-color:var(--ft-acc);box-shadow:0 4px 16px var(--ft-glow);transform:translateY(-1px)}
+.ft-card-id{font-family:var(--mono);font-size:10px;color:var(--ft-acc);font-weight:600}
+.ft-card-cat{font-size:10px;padding:1px 7px;border-radius:99px;background:rgba(192,132,252,.12);color:#DDD6FE}
+.ft-card-name{font-size:12px;color:#E9D5FF;line-height:1.4;margin:8px 0}
+.ft-card-pt{font-size:10px;font-family:var(--mono);padding:2px 7px;border-radius:4px;background:#3B1F60;color:var(--ft-acc)}
+.ft-card-vm{font-size:10px;font-family:var(--mono);padding:2px 7px;border-radius:4px;background:#1E3A5F;color:#93C5FD}
+
+/* FINDING ITEMS */
+.finding-item{background:var(--bg);border:.5px solid var(--bd);border-left:3px solid var(--bd);border-radius:var(--radius);padding:10px 14px;margin-bottom:7px;display:flex;align-items:flex-start;gap:12px}
+.finding-item.crit{border-left-color:var(--r600)}.finding-item.high{border-left-color:var(--a400)}.finding-item.med{border-left-color:var(--b600)}
+.finding-id{font-family:var(--mono);font-size:10px;color:var(--p600);font-weight:600;margin-bottom:3px}
+.finding-title{font-size:12px;font-weight:500;margin-bottom:3px}
+.finding-meta{display:flex;gap:7px;flex-wrap:wrap;margin-top:5px}
+
+/* REMEDIATION */
+.rem-item{background:var(--bg);border:.5px solid var(--bd);border-radius:var(--radius);padding:12px 14px;margin-bottom:7px;display:flex;align-items:flex-start;gap:12px}
+.rem-item.ft{background:var(--ft-bg);border-color:var(--ft-bdr)}
+.rem-title{font-size:12px;font-weight:500;margin-bottom:2px}
+.rem-item.ft .rem-title{color:var(--ft-acc)}
+.rem-meta{display:flex;gap:7px;margin-top:5px;flex-wrap:wrap}
+.rem-right{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0}
+
+/* MATRIX */
+.matrix-wrap{overflow-x:auto;margin-bottom:14px}
+.matrix-table{border-collapse:collapse;font-size:11px;min-width:700px}
+.matrix-table th{padding:7px 10px;background:var(--bg2);border:.5px solid var(--bd);font-size:9px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--tx2);white-space:nowrap}
+.matrix-table td{padding:7px 10px;border:.5px solid var(--bd);vertical-align:middle}
+.matrix-table tr.ft-mrow td{background:#FAF5FF}
+.mc{width:24px;height:24px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:12px;cursor:pointer}
+.mc:hover{opacity:.7}
+.mc-pass{background:var(--t50);color:var(--t600)}.mc-fail{background:var(--r50);color:var(--r600)}
+.mc-warn{background:var(--a50);color:var(--a600)}.mc-pend{background:var(--bg2);color:var(--tx3)}
+
+/* SETTINGS */
+.settings-section{background:var(--bg);border:.5px solid var(--bd);border-radius:var(--radiuslg);padding:18px;margin-bottom:14px}
+.settings-title{font-size:13px;font-weight:500;margin-bottom:12px;padding-bottom:8px;border-bottom:.5px solid var(--bd)}
+.setting-row{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:.5px solid var(--bd)}
+.setting-row:last-child{border-bottom:none}
+.setting-label{font-size:12px;font-weight:500}
+.setting-sub{font-size:11px;color:var(--tx2);margin-top:1px}
+.toggle{position:relative;width:38px;height:21px;flex-shrink:0}
+.toggle input{opacity:0;width:0;height:0;position:absolute}
+.toggle-track{position:absolute;inset:0;background:var(--bg2);border-radius:99px;cursor:pointer;transition:.3s;border:.5px solid var(--bd2)}
+.toggle-track::before{content:'';position:absolute;width:15px;height:15px;left:2px;top:2px;background:var(--tx2);border-radius:50%;transition:.3s}
+.toggle input:checked+.toggle-track{background:var(--p600);border-color:var(--p600)}
+.toggle input:checked+.toggle-track::before{transform:translateX(17px);background:#fff}
+.text-input{padding:6px 9px;border:.5px solid var(--bd2);border-radius:var(--radius);font-size:12px;font-family:var(--font);background:var(--bg);color:var(--tx)}
+.text-input:focus{outline:none;border-color:var(--p600)}
+.conn-card{display:flex;align-items:center;gap:10px;padding:10px 12px;border:.5px solid var(--bd);border-radius:var(--radius);margin-bottom:7px}
+.conn-icon{width:32px;height:32px;border-radius:7px;background:var(--bg2);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+
+/* EVIDENCE */
+.ev-vault-item{background:var(--bg);border:.5px solid var(--bd);border-radius:var(--radius);margin-bottom:7px;overflow:hidden}
+.ev-vault-head{display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer}
+.ev-vault-head:hover{background:var(--bg2)}
+.ev-vault-body{padding:0 14px 12px;display:none;border-top:.5px solid var(--bd)}
+.ev-vault-body.open{display:block}
+.ev-code{background:#1a1a18;border-radius:6px;padding:10px 12px;font-family:var(--mono);font-size:11px;color:#a8e6cf;line-height:1.7;margin-top:8px;overflow-x:auto}
+.ev-box{background:#1a1a18;border-radius:var(--radius);padding:12px;font-family:var(--mono);font-size:11px;color:#a8e6cf;line-height:1.7;display:none;max-height:160px;overflow-y:auto}
+.ev-box.open{display:block}
+.evg{color:#5DCAA5}.evr{color:#F09595}.eva{color:#FAC775}.evft{color:#C084FC}.evw{color:#888}
+
+/* STATUS BAR */
+.statusbar{display:flex;align-items:center;gap:14px;padding:7px 22px;background:var(--bg);border-top:.5px solid var(--bd);font-size:11px;color:var(--tx2);flex-shrink:0}
+.status-dot{width:6px;height:6px;border-radius:50%;background:#1D9E75;flex-shrink:0;transition:background .3s}
+.status-dot.running{background:#EF9F27;animation:pulse 1s infinite}
+.status-dot.error{background:#E24B4A}
+.status-dot.ft{background:var(--ft-acc);animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.statusbar-right{margin-left:auto;display:flex;gap:14px}
+.statusbar-right span strong{color:var(--tx)}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:200;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--bg);border-radius:var(--radiuslg);border:.5px solid var(--bd);padding:22px;max-width:540px;width:90%;max-height:88vh;overflow-y:auto}
+.modal.ft-modal{background:var(--ft-bg);border-color:var(--ft-bdr)}
+.modal-title{font-size:14px;font-weight:500;margin-bottom:3px}
+.modal.ft-modal .modal-title{color:var(--ft-acc)}
+.modal-sub{font-size:12px;color:var(--tx2);margin-bottom:14px}
+.modal.ft-modal .modal-sub{color:#A78BFA}
+.modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.modal-field label{display:block;font-size:10px;color:var(--tx2);margin-bottom:3px}
+.modal-field input,.modal-field select,.modal-field textarea{width:100%;padding:6px 9px;border:.5px solid var(--bd2);border-radius:var(--radius);font-size:12px;font-family:var(--font);background:var(--bg);color:var(--tx)}
+.modal-actions{display:flex;gap:7px;justify-content:flex-end}
+
+/* NOTIF */
+.notif{position:fixed;top:14px;right:14px;background:var(--bg);border:.5px solid var(--bd);border-radius:var(--radius);padding:10px 14px;font-size:12px;z-index:300;display:flex;align-items:center;gap:9px;box-shadow:0 4px 18px rgba(0,0,0,.12);transform:translateX(120%);transition:transform .3s}
+.notif.show{transform:translateX(0)}
+.notif-icon{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0}
+.notif-pass .notif-icon{background:var(--t50);color:var(--t600)}.notif-fail .notif-icon{background:var(--r50);color:var(--r600)}
+.notif-ft .notif-icon{background:var(--ft-card);color:var(--ft-acc)}.notif-info .notif-icon{background:var(--p50);color:var(--p600)}
+::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--bd2);border-radius:3px}
+@media(max-width:860px){.app-body{grid-template-columns:1fr}.sidebar{display:none}.stat-grid{grid-template-columns:repeat(2,1fr)}.charts-grid{grid-template-columns:1fr}.ft-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-left">
+    <span class="logo-badge">&#9889; CCTool v2.0</span>
+    <div>
+      <div class="topbar-title">Compensatory Controls Hub</div>
+      <div class="topbar-sub">Frontier-tagged &middot; Multi-framework deduped &middot; PT / VM scan integration</div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div style="display:flex;align-items:center;gap:5px;font-size:11px;padding:4px 9px;border-radius:99px;background:var(--bg2);border:.5px solid var(--bd2);cursor:pointer" id="dataBadge" onclick="document.getElementById('xlsxIn').click()">
+      <i class="ti ti-table-import" style="color:var(--tx2)"></i><span id="dataBadgeLabel">Load controls-data.xlsx</span>
+    </div>
+    <input type="file" id="xlsxIn" accept=".xlsx" style="display:none" onchange="loadXlsx(this)"/>
+    <input type="file" id="scanIn" accept=".xlsx,.csv,.json" multiple style="display:none" onchange="ingestScans(this)"/>
+    <button class="btn ft" onclick="switchTab('frontier')"><i class="ti ti-bolt"></i>Frontier</button>
+    <button class="btn" onclick="switchTab('scan-upload')"><i class="ti ti-scan"></i>Upload scans</button>
+    <button class="btn" onclick="openModal('add')"><i class="ti ti-plus"></i>Add</button>
+    <button class="btn" onclick="exportCSV()"><i class="ti ti-download"></i>CSV</button>
+    <button class="btn primary" id="runAllBtn" onclick="runAllTests()"><i class="ti ti-player-play"></i>Run all</button>
+  </div>
+</header>
+
+<nav class="nav-tabs" id="navTabs">
+  <div class="nav-tab active" data-tab="overview">Overview</div>
+  <div class="nav-tab ft"     data-tab="frontier">&#9889; Frontier tier</div>
+  <div class="nav-tab"        data-tab="scan-upload"><i class="ti ti-scan" style="font-size:11px"></i> Scan ingestion</div>
+  <div class="nav-tab"        data-tab="analytics">Analytics</div>
+  <div class="nav-tab"        data-tab="heatmap">Heat map</div>
+  <div class="nav-tab"        data-tab="test-matrix">Test matrix</div>
+  <div class="nav-tab"        data-tab="evidence">Evidence vault</div>
+  <div class="nav-tab"        data-tab="remediation">Remediation</div>
+  <div class="nav-tab"        data-tab="history">History</div>
+  <div class="nav-tab"        data-tab="settings">Settings</div>
+</nav>
+
+<div class="app-body">
+<aside class="sidebar">
+  <div class="sidebar-label">Tier</div>
+  <button class="cat-btn active" onclick="selectCat(this,'all')">
+    <div class="cat-icon" style="background:var(--p50)"><i class="ti ti-layout-grid" style="color:var(--p600)"></i></div>All controls<span class="cat-count" id="cnt-all">0</span>
+  </button>
+  <button class="cat-btn ft-btn" onclick="selectCat(this,'FRONTIER')">
+    <div class="cat-icon" style="background:var(--ft-card)"><i class="ti ti-bolt" style="color:var(--ft-acc)"></i></div>&#9889; Frontier<span class="cat-count" id="cnt-ft">0</span>
+  </button>
+  <button class="cat-btn" onclick="selectCat(this,'CRITICAL')">
+    <div class="cat-icon" style="background:var(--b50)"><i class="ti ti-alert-triangle" style="color:var(--b600)"></i></div>Critical<span class="cat-count" id="cnt-cr">0</span>
+  </button>
+  <div class="sdiv"></div>
+  <div class="sidebar-label">Control categories</div>
+  <div id="catButtons"></div>
+  <div class="sdiv"></div>
+  <div class="sidebar-label">Quick actions</div>
+  <button class="cat-btn" onclick="runAllTests()">
+    <div class="cat-icon" style="background:var(--p50)"><i class="ti ti-player-play" style="color:var(--p600)"></i></div>Run full suite
+  </button>
+  <button class="cat-btn" onclick="runFrontierOnly()">
+    <div class="cat-icon" style="background:var(--ft-card)"><i class="ti ti-bolt" style="color:var(--ft-acc)"></i></div>Run Frontier only
+  </button>
+  <button class="cat-btn" onclick="document.getElementById('scanIn').click()">
+    <div class="cat-icon" style="background:var(--bg2)"><i class="ti ti-scan" style="color:var(--tx2)"></i></div>Upload scans
+  </button>
+  <button class="cat-btn" onclick="exportCSV()">
+    <div class="cat-icon" style="background:var(--bg2)"><i class="ti ti-file-spreadsheet" style="color:var(--tx2)"></i></div>Export CSV
+  </button>
+</aside>
+
+<main class="content">
+
+<!-- OVERVIEW -->
+<div class="tab-pane active" id="tab-overview">
+  <div class="ft-banner" id="ftBanner">
+    <div style="font-size:18px">&#9889;</div>
+    <div class="ft-banner-body">
+      <div class="ft-banner-title">Frontier tier &mdash; derived from PT / VM scan findings</div>
+      <div class="ft-banner-sub" id="ftBannerSub">Load controls-data.xlsx or upload scan files to begin.</div>
+    </div>
+    <div class="ft-banner-stats">
+      <div class="ft-bstat"><div class="ft-bstat-n cft" id="ftBannerTotal">0</div><div class="ft-bstat-l">Frontier</div></div>
+      <div class="ft-bstat"><div class="ft-bstat-n" style="color:#EF4444" id="ftBannerFail">0</div><div class="ft-bstat-l">Failing</div></div>
+      <div class="ft-bstat"><div class="ft-bstat-n" style="color:#10B981" id="ftBannerPass">0</div><div class="ft-bstat-l">Passing</div></div>
+    </div>
+  </div>
+  <div class="stat-grid">
+    <div class="stat-card ft-card"><div class="stat-label">Frontier controls</div><div class="stat-val cft" id="st-ft">0</div><div class="stat-sub" style="color:#A78BFA" id="st-ft-sub">from PT / VM</div></div>
+    <div class="stat-card"><div class="stat-label">Total controls</div><div class="stat-val cp" id="st-total">0</div><div class="stat-sub" style="color:var(--tx2)" id="st-sub">0 tested</div></div>
+    <div class="stat-card"><div class="stat-label">Passed</div><div class="stat-val ct" id="st-pass">0</div><div class="stat-sub ct" id="st-pass-pct">&mdash;</div></div>
+    <div class="stat-card"><div class="stat-label">Failed</div><div class="stat-val cr" id="st-fail">0</div><div class="stat-sub cr" id="st-fail-pct">&mdash;</div></div>
+    <div class="stat-card"><div class="stat-label">Review</div><div class="stat-val ca" id="st-warn">0</div><div class="stat-sub ca" id="st-warn-pct">&mdash;</div></div>
+  </div>
+  <div class="toolbar-row">
+    <div><div class="section-title" id="tableTitle">All compensatory controls</div><div class="section-sub" id="tableSub">&mdash;</div></div>
+    <div class="chip-row">
+      <span class="chip active" onclick="setFilter(this,'all')">All</span>
+      <span class="chip ft-chip" onclick="setFilter(this,'FRONTIER')">&#9889; Frontier</span>
+      <span class="chip" onclick="setFilter(this,'Fail')">Failures</span>
+      <span class="chip" onclick="setFilter(this,'Review')">Review</span>
+      <span class="chip" onclick="setFilter(this,'Pass')">Passed</span>
+      <span class="chip" onclick="setFilter(this,'Critical')">Critical sev</span>
+    </div>
+  </div>
+  <div class="table-wrap"><table><thead><tr>
+    <th>#</th><th>Control ID</th><th>Tier</th><th>Name</th><th>Category</th>
+    <th>Sev</th><th>Frameworks</th><th>Status</th><th>Risk</th><th>PT ref</th><th>VM ref</th><th>Actions</th>
+  </tr></thead><tbody id="controlBody"></tbody></table></div>
+  <div class="detail-panel">
+    <div class="detail-panel-head">
+      <div class="detail-panel-title"><i class="ti ti-chart-bar" style="color:var(--tx2)"></i>Category coverage</div>
+      <button class="btn" style="font-size:11px;padding:4px 10px" onclick="document.getElementById('evBox').classList.toggle('open')"><i class="ti ti-terminal"></i>Log</button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px" id="covGrid"></div>
+    <div class="ev-box" id="evBox"><div class="evw"># CCTool v2.0 evidence log</div><div id="evLines"></div></div>
+  </div>
+</div>
+
+<!-- FRONTIER -->
+<div class="tab-pane" id="tab-frontier">
+  <div style="background:var(--ft-bg);border:.5px solid var(--ft-bdr);border-radius:var(--radiuslg);padding:18px;margin-bottom:14px">
+    <div style="font-size:17px;font-weight:600;color:var(--ft-acc);margin-bottom:5px">&#9889; Frontier tier controls</div>
+    <div style="font-size:12px;color:#A78BFA;line-height:1.55;max-width:640px">Controls tagged Frontier are directly derived from active PT or VM scan findings &mdash; they represent the compensatory gap for known, evidenced attack paths. One vulnerability may map to multiple controls. Any Frontier failure = P0 incident, executive escalation within 1 hour.</div>
+    <div style="display:flex;gap:10px;margin-top:12px" id="ftMiniStats"></div>
+  </div>
+  <div class="toolbar-row">
+    <div><div class="section-title" style="color:var(--ft-acc)">Frontier controls &mdash; sorted by risk</div></div>
+    <div class="chip-row">
+      <span class="chip ft-chip active" onclick="setFtFilter(this,'all')">All</span>
+      <span class="chip ft-chip" onclick="setFtFilter(this,'Fail')">Failing</span>
+      <span class="chip ft-chip" onclick="setFtFilter(this,'Review')">Review</span>
+      <span class="chip ft-chip" onclick="setFtFilter(this,'Pass')">Passing</span>
+    </div>
+  </div>
+  <div class="ft-grid" id="ftCardGrid"></div>
+</div>
+
+<!-- SCAN INGESTION -->
+<div class="tab-pane" id="tab-scan-upload">
+  <div class="toolbar-row">
+    <div><div class="section-title">Scan ingestion</div><div class="section-sub">Upload PT / VM scan reports. Findings auto-map to controls and tag them as Frontier. One finding may map to multiple controls.</div></div>
+    <button class="btn success" onclick="document.getElementById('scanIn').click()"><i class="ti ti-upload"></i>Upload scan file(s)</button>
+  </div>
+  <div class="scan-drop" id="scanDrop" onclick="document.getElementById('scanIn').click()"
+       ondragover="event.preventDefault();this.classList.add('drag')"
+       ondragleave="this.classList.remove('drag')"
+       ondrop="event.preventDefault();this.classList.remove('drag');ingestScans({files:event.dataTransfer.files})">
+    <div style="font-size:24px;color:var(--ft-acc)"><i class="ti ti-file-upload"></i></div>
+    <div>
+      <div style="font-size:13px;font-weight:500">Drop scan reports here or click to browse</div>
+      <div style="font-size:11px;color:var(--tx2);margin-top:2px">Accepts .xlsx, .csv, .json &mdash; Tenable, Qualys, Burp, Nessus, custom PT reports</div>
+    </div>
+    <div id="scanFileTags" style="margin-left:auto;display:flex;flex-wrap:wrap;gap:4px;max-width:280px"></div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px">
+    <div class="detail-panel" style="margin-bottom:0"><div class="stat-label">Total findings ingested</div><div class="stat-val cp" id="scan-total">0</div><div class="stat-sub" style="color:var(--tx2)">across all files</div></div>
+    <div class="detail-panel" style="margin-bottom:0"><div class="stat-label">Controls tagged Frontier</div><div class="stat-val cft" id="scan-tagged">0</div><div class="stat-sub" style="color:#A78BFA">PT/VM-derived</div></div>
+    <div class="detail-panel" style="margin-bottom:0"><div class="stat-label">Multi-control mappings</div><div class="stat-val ca" id="scan-multi">0</div><div class="stat-sub" style="color:var(--a600)">findings &rarr; 2+ controls</div></div>
+  </div>
+  <div class="toolbar-row">
+    <div><div class="section-title">Active findings register</div><div class="section-sub">From Vuln_Findings sheet or uploaded scan files</div></div>
+    <div class="chip-row" id="findChips">
+      <span class="chip active" onclick="setFindFilter(this,'all')">All</span>
+      <span class="chip" onclick="setFindFilter(this,'Critical')">Critical</span>
+      <span class="chip" onclick="setFindFilter(this,'High')">High</span>
+      <span class="chip" onclick="setFindFilter(this,'PT')">PT</span>
+      <span class="chip" onclick="setFindFilter(this,'VM')">VM</span>
+    </div>
+  </div>
+  <div id="findingsList"></div>
+  <!-- PLACEHOLDER: parse uploaded scan files in ingestScans() and populate FINDINGS -->
+</div>
+
+<!-- ANALYTICS -->
+<div class="tab-pane" id="tab-analytics">
+  <div class="toolbar-row">
+    <div><div class="section-title">Analytics</div><div class="section-sub">Frontier vs Critical &mdash; live from test results</div></div>
+    <button class="btn" onclick="refreshCharts()"><i class="ti ti-refresh"></i>Refresh</button>
+  </div>
+  <div class="charts-grid">
+    <div class="chart-card ft"><div class="chart-title"><i class="ti ti-bolt"></i>Frontier status</div><div class="chart-sub">Pass / Fail / Review across all Frontier controls</div><div class="chart-wrap"><canvas id="chartFtStatus"></canvas></div></div>
+    <div class="chart-card"><div class="chart-title"><i class="ti ti-chart-bar" style="color:var(--p600)"></i>Pass / fail by category</div><div class="chart-sub">Stacked bar &mdash; all control categories</div><div class="chart-wrap"><canvas id="chartCatBar"></canvas></div></div>
+  </div>
+  <div class="charts-grid">
+    <div class="chart-card ft"><div class="chart-title"><i class="ti ti-flame"></i>Frontier risk scores</div><div class="chart-sub">Horizontal bar per Frontier control</div><div class="chart-wrap tall"><canvas id="chartFtRisk"></canvas></div></div>
+    <div class="chart-card"><div class="chart-title"><i class="ti ti-chart-line" style="color:var(--t600)"></i>Pass rate trend</div><div class="chart-sub">Overall vs Frontier pass rate</div><div class="chart-wrap tall"><canvas id="chartTrend"></canvas></div></div>
+  </div>
+  <div class="charts-grid">
+    <div class="chart-card"><div class="chart-title"><i class="ti ti-certificate" style="color:var(--b600)"></i>Framework coverage</div><div class="chart-sub">Radar &mdash; pass % per framework (deduped)</div><div class="chart-wrap"><canvas id="chartFwRadar"></canvas></div></div>
+    <div class="chart-card"><div class="chart-title"><i class="ti ti-chart-pie" style="color:var(--p600)"></i>Overall status</div><div class="chart-sub">Doughnut &mdash; all controls</div><div class="chart-wrap"><canvas id="chartOverall"></canvas></div></div>
+  </div>
+</div>
+
+<!-- HEAT MAP -->
+<div class="tab-pane" id="tab-heatmap">
+  <div class="toolbar-row">
+    <div><div class="section-title">Risk heat map</div><div class="section-sub">Violet = Frontier failure &mdash; highest priority</div></div>
+    <button class="btn" onclick="runAllTests()"><i class="ti ti-refresh"></i>Re-run all</button>
+  </div>
+  <div class="detail-panel"><div class="detail-panel-head"><div class="detail-panel-title"><i class="ti ti-flame" style="color:var(--tx2)"></i>Category heat</div></div><div class="heat-grid" id="heatGrid"></div></div>
+  <div class="detail-panel">
+    <div class="detail-panel-head"><div class="detail-panel-title"><i class="ti ti-table" style="color:var(--tx2)"></i>Risk score table</div></div>
+    <div class="table-wrap" style="margin-bottom:0"><table><thead><tr>
+      <th>Control ID</th><th>Tier</th><th>Category</th><th>Severity</th><th>Risk</th><th>PT ref</th><th>VM ref</th><th>Status</th>
+    </tr></thead><tbody id="heatTableBody"></tbody></table></div>
+  </div>
+</div>
+
+<!-- TEST MATRIX -->
+<div class="tab-pane" id="tab-test-matrix">
+  <div class="toolbar-row">
+    <div><div class="section-title">Test matrix</div><div class="section-sub">Frontier rows in violet &mdash; click cell to run &mdash; filter by framework</div></div>
+    <div class="chip-row" id="fwChips">
+      <span class="chip active" onclick="filterFW('all',this)">All</span>
+      <span class="chip" onclick="filterFW('NIST CSF',this)">NIST CSF</span>
+      <span class="chip" onclick="filterFW('ISO 27001',this)">ISO 27001</span>
+      <span class="chip" onclick="filterFW('MITRE',this)">MITRE</span>
+      <span class="chip" onclick="filterFW('PCI-DSS',this)">PCI-DSS</span>
+      <span class="chip" onclick="filterFW('HIPAA',this)">HIPAA</span>
+      <span class="chip" onclick="filterFW('SOC2',this)">SOC 2</span>
+      <span class="chip" onclick="filterFW('CIS Control',this)">CIS</span>
+      <span class="chip" onclick="filterFW('OWASP',this)">OWASP</span>
+    </div>
+  </div>
+  <div class="matrix-wrap"><table class="matrix-table"><thead id="matrixHead"></thead><tbody id="matrixBody"></tbody></table></div>
+</div>
+
+<!-- EVIDENCE -->
+<div class="tab-pane" id="tab-evidence">
+  <div class="toolbar-row">
+    <div><div class="section-title">Evidence vault</div><div class="section-sub">Frontier failures flagged &#9889; with PT/VM refs in artifact</div></div>
+    <div style="display:flex;gap:7px">
+      <button class="btn" onclick="clearEvidence()"><i class="ti ti-trash"></i>Clear</button>
+      <button class="btn primary" onclick="exportEvidence()"><i class="ti ti-download"></i>Export</button>
+    </div>
+  </div>
+  <div id="evidenceVault"><div style="text-align:center;padding:44px;color:var(--tx2);font-size:12px"><i class="ti ti-database" style="font-size:28px;display:block;margin-bottom:8px;color:var(--tx3)"></i>Run tests to populate.</div></div>
+</div>
+
+<!-- REMEDIATION -->
+<div class="tab-pane" id="tab-remediation">
+  <div class="toolbar-row">
+    <div><div class="section-title">Remediation tracker</div><div class="section-sub">Frontier first with P0 urgency and linked finding refs</div></div>
+    <div class="chip-row" id="remChips">
+      <span class="chip active" onclick="setRemFilter(this,'all')">All</span>
+      <span class="chip ft-chip" onclick="setRemFilter(this,'frontier')">&#9889; Frontier</span>
+      <span class="chip" onclick="setRemFilter(this,'open')">Open</span>
+      <span class="chip" onclick="setRemFilter(this,'inprogress')">In progress</span>
+      <span class="chip" onclick="setRemFilter(this,'closed')">Closed</span>
+    </div>
+  </div>
+  <div id="remList"></div>
+</div>
+
+<!-- HISTORY -->
+<div class="tab-pane" id="tab-history">
+  <div class="toolbar-row">
+    <div><div class="section-title">Run history</div></div>
+    <button class="btn danger" onclick="clearHistory()"><i class="ti ti-trash"></i>Clear</button>
+  </div>
+  <div id="historyList"><div style="text-align:center;padding:44px;color:var(--tx2);font-size:12px"><i class="ti ti-history" style="font-size:28px;display:block;margin-bottom:8px;color:var(--tx3)"></i>No runs yet.</div></div>
+</div>
+
+<!-- SETTINGS -->
+<div class="tab-pane" id="tab-settings">
+  <div class="settings-section">
+    <div class="settings-title"><i class="ti ti-adjustments" style="margin-right:6px"></i>Test engine</div>
+    <div class="setting-row">
+      <div><div class="setting-label">Simulation mode</div><div class="setting-sub">Disable to call live API endpoints.</div></div>
+      <label class="toggle"><input type="checkbox" id="simMode" checked onchange="saveSetting('simMode',this.checked)"><span class="toggle-track"></span></label>
+    </div>
+    <div class="setting-row">
+      <div><div class="setting-label">Alert on Frontier failure (P0)</div><div class="setting-sub">Notify when a Frontier control fails.</div></div>
+      <label class="toggle"><input type="checkbox" id="alertFt" checked onchange="saveSetting('alertFt',this.checked)"><span class="toggle-track"></span></label>
+    </div>
+    <div class="setting-row">
+      <div><div class="setting-label">Run interval (ms)</div></div>
+      <input class="text-input" type="number" id="runInterval" value="120" min="50" max="2000" style="width:90px" onchange="saveSetting('runInterval',this.value)"/>
+    </div>
+    <div class="setting-row">
+      <div><div class="setting-label">Load controls-data.xlsx</div><div class="setting-sub">Populate all controls, categories, findings and trend data.</div></div>
+      <button class="btn success" onclick="document.getElementById('xlsxIn').click()"><i class="ti ti-table-import"></i>Load xlsx</button>
+    </div>
+    <!-- PLACEHOLDER: live API endpoint config per connector -->
+  </div>
+  <div class="settings-section">
+    <div class="settings-title"><i class="ti ti-plug" style="margin-right:6px"></i>Enterprise connectors</div>
+    <div id="connectors"></div>
+    <button class="btn" style="margin-top:8px" onclick="openModal('connector')"><i class="ti ti-plus"></i>Add connector</button>
+  </div>
+  <div class="settings-section">
+    <div class="settings-title"><i class="ti ti-database" style="margin-right:6px"></i>Data management</div>
+    <div class="setting-row">
+      <div><div class="setting-label">Export JSON</div></div>
+      <button class="btn" onclick="exportJSON()"><i class="ti ti-download"></i>Export</button>
+    </div>
+    <div class="setting-row">
+      <div><div class="setting-label">Reset all results</div></div>
+      <button class="btn danger" onclick="resetAll()"><i class="ti ti-trash"></i>Reset</button>
+    </div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<footer class="statusbar">
+  <div class="status-dot" id="statusDot"></div>
+  <span id="statusText">Ready &mdash; load controls-data.xlsx or run tests</span>
+  <div class="statusbar-right">
+    <span>Source: <strong id="dataSource">Built-in</strong></span>
+    <span>Last run: <strong id="lastRun">&mdash;</strong></span>
+    <span>Engine: <strong>Mythos Preview</strong></span>
+    <span>Mode: <strong id="modeLabel">Simulation</strong></span>
+  </div>
+</footer>
+
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal" id="modalBox">
+    <div class="modal-title" id="modalTitle"></div>
+    <div class="modal-sub" id="modalSub"></div>
+    <div id="modalContent"></div>
+    <div class="modal-actions" id="modalActions"></div>
+  </div>
+</div>
+<div class="notif" id="notif"><div class="notif-icon" id="notifIcon"></div><span id="notifText"></span></div>
+<script>
+// ═══ DEFAULT DATA ══════════════════════════════════════════════════════════
+const DEFAULT_CONTROLS=[
+  // FRONTIER — derived from PT/VM findings
+  {id:"IAM-001",tier:"FRONTIER",name:"MFA enforcement — legacy protocol bypass detection",cat:"Identity & Access",sev:"Critical",frameworks:"NIST CSF PR.AC-7, ISO 27001 A.9.4.2, MITRE T1078, CIS Control 4",owner:"Identity Team",risk:9,status:"Fail",rem:"Open",pt_ref:"PT-2024-047",vm_ref:""},
+  {id:"IAM-002",tier:"FRONTIER",name:"Privileged access — JIT provisioning gap detection",cat:"Identity & Access",sev:"Critical",frameworks:"NIST CSF PR.AC-4, CIS Control 5, ISO 27001 A.9.2.3, PCI-DSS 7.1",owner:"PAM Team",risk:9,status:"Fail",rem:"In Progress",pt_ref:"PT-2024-051",vm_ref:""},
+  {id:"IAM-007",tier:"FRONTIER",name:"Pass-the-token / pass-the-hash lateral movement detection",cat:"Identity & Access",sev:"Critical",frameworks:"NIST CSF DE.CM-3, MITRE T1550.002, ISO 27001 A.12.4.1",owner:"SOC Team",risk:10,status:"Fail",rem:"Open",pt_ref:"PT-2024-062",vm_ref:""},
+  {id:"IAM-009",tier:"FRONTIER",name:"SAML assertion forgery / replay attack detection",cat:"Identity & Access",sev:"Critical",frameworks:"NIST CSF DE.CM-7, MITRE T1606.002, OWASP SAML",owner:"Identity Arch",risk:10,status:"Fail",rem:"Open",pt_ref:"PT-2024-071",vm_ref:""},
+  {id:"IAM-010",tier:"FRONTIER",name:"Kerberoasting / AS-REP roasting detection",cat:"Identity & Access",sev:"Critical",frameworks:"NIST CSF DE.CM-3, MITRE T1558, CIS Control 4.7",owner:"SOC Team",risk:9,status:"Fail",rem:"In Progress",pt_ref:"PT-2024-055",vm_ref:""},
+  {id:"DS-001",tier:"FRONTIER",name:"DLP policy gap — unclassified egress path detection",cat:"Data Security",sev:"Critical",frameworks:"NIST CSF PR.DS-5, PCI-DSS 3.4, ISO 27001 A.8.3.3, MITRE T1048",owner:"Data Sec",risk:9,status:"Fail",rem:"Open",pt_ref:"PT-2024-033",vm_ref:""},
+  {id:"DS-004",tier:"FRONTIER",name:"Database activity monitoring — unmasked PII bulk query detection",cat:"Data Security",sev:"Critical",frameworks:"HIPAA 164.312(b), GDPR Art.32, NIST CSF DE.CM-3, MITRE T1005",owner:"Data Sec",risk:9,status:"Fail",rem:"In Progress",pt_ref:"PT-2024-041",vm_ref:""},
+  {id:"DS-005",tier:"FRONTIER",name:"Cloud storage public exposure — misconfigured bucket alert",cat:"Data Security",sev:"Critical",frameworks:"NIST CSF PR.DS-5, CIS Control 3.3, ISO 27001 A.13.1.3, MITRE T1530",owner:"Cloud Sec",risk:9,status:"Fail",rem:"Open",pt_ref:"PT-2024-029",vm_ref:"VM-2024-101"},
+  {id:"DS-006",tier:"FRONTIER",name:"Ransomware precursor — shadow copy deletion / VSS tampering",cat:"Data Security",sev:"Critical",frameworks:"NIST CSF DE.CM-4, MITRE T1490, CIS Control 10.1",owner:"SOC Team",risk:10,status:"Fail",rem:"Open",pt_ref:"PT-2024-088",vm_ref:""},
+  {id:"INF-001",tier:"FRONTIER",name:"Patch lag — compensatory IDS coverage for CVSS 9+ CVEs",cat:"Infrastructure",sev:"Critical",frameworks:"NIST CSF PR.IP-12, CIS Control 7, ISO 27001 A.12.6.1, MITRE T1190",owner:"Vuln Mgmt",risk:8,status:"Fail",rem:"Open",pt_ref:"",vm_ref:"VM-2024-087"},
+  {id:"INF-005",tier:"FRONTIER",name:"Supply chain — unsigned / tampered binary execution detection",cat:"Infrastructure",sev:"Critical",frameworks:"NIST CSF ID.SC-4, MITRE T1195, CISA AA22-137A",owner:"Vuln Mgmt",risk:10,status:"Fail",rem:"Open",pt_ref:"PT-2024-074",vm_ref:""},
+  {id:"INF-007",tier:"FRONTIER",name:"Cloud IAM — overpermissioned role / policy misconfig",cat:"Infrastructure",sev:"High",frameworks:"NIST CSF PR.AC-4, CIS AWS Foundations, ISO 27001 A.9.2.3, MITRE T1078.004",owner:"Cloud Sec",risk:7,status:"Fail",rem:"Open",pt_ref:"PT-2024-039",vm_ref:"VM-2024-109"},
+  {id:"INF-008",tier:"FRONTIER",name:"Kubernetes RBAC privilege escalation detection",cat:"Infrastructure",sev:"Critical",frameworks:"NIST CSF PR.AC-4, CIS Kubernetes Benchmark, MITRE T1548",owner:"Platform",risk:9,status:"Fail",rem:"Open",pt_ref:"PT-2024-067",vm_ref:""},
+  {id:"NET-001",tier:"FRONTIER",name:"C2 beacon — DNS / HTTPS covert channel detection",cat:"Network & Perimeter",sev:"Critical",frameworks:"NIST CSF DE.CM-1, MITRE T1071, ISO 27001 A.13.1.1",owner:"Network Sec",risk:10,status:"Fail",rem:"Open",pt_ref:"PT-2024-058",vm_ref:""},
+  {id:"NET-002",tier:"FRONTIER",name:"DNS / ICMP exfiltration tunnel detection and block",cat:"Network & Perimeter",sev:"Critical",frameworks:"NIST CSF DE.CM-1, MITRE T1048.003, PCI-DSS 1.3",owner:"Network Sec",risk:9,status:"Review",rem:"In Progress",pt_ref:"PT-2024-064",vm_ref:""},
+  {id:"APP-002",tier:"FRONTIER",name:"Credential stuffing / ATO campaign detection",cat:"Application Security",sev:"Critical",frameworks:"NIST CSF DE.CM-7, MITRE T1110.004, SOC2 CC6.6",owner:"AppSec",risk:10,status:"Fail",rem:"Open",pt_ref:"PT-2024-045",vm_ref:""},
+  {id:"APP-005",tier:"FRONTIER",name:"SQL injection — runtime query anomaly detection (WAF + RASP)",cat:"Application Security",sev:"High",frameworks:"OWASP A03:2021, NIST CSF DE.CM-4, MITRE T1190",owner:"AppSec",risk:7,status:"Fail",rem:"In Progress",pt_ref:"PT-2024-032",vm_ref:""},
+  {id:"EP-001",tier:"FRONTIER",name:"Living-off-the-land (LotL) / LOLBin abuse detection",cat:"Endpoint & EDR",sev:"Critical",frameworks:"NIST CSF DE.CM-4, MITRE T1218, CIS Control 10",owner:"Endpoint Sec",risk:10,status:"Fail",rem:"Open",pt_ref:"PT-2024-069",vm_ref:""},
+  {id:"EP-004",tier:"FRONTIER",name:"Memory injection — process hollowing / reflective DLL",cat:"Endpoint & EDR",sev:"Critical",frameworks:"NIST CSF DE.CM-4, MITRE T1055, CIS Control 10",owner:"Endpoint Sec",risk:9,status:"Fail",rem:"In Progress",pt_ref:"PT-2024-073",vm_ref:""},
+  {id:"CSP-003",tier:"FRONTIER",name:"Secrets in code — API key / credential in VCS detection",cat:"Cloud Security",sev:"Critical",frameworks:"NIST CSF PR.DS-1, MITRE T1552.001, CIS Control 3",owner:"DevSecOps",risk:9,status:"Fail",rem:"Open",pt_ref:"PT-2024-042",vm_ref:""},
+  {id:"CSP-005",tier:"FRONTIER",name:"Overpermissioned storage ACL — world-readable bucket",cat:"Cloud Security",sev:"Critical",frameworks:"NIST CSF PR.DS-5, CIS AWS 2.3, MITRE T1530",owner:"Cloud Sec",risk:9,status:"Fail",rem:"In Progress",pt_ref:"PT-2024-035",vm_ref:"VM-2024-108"},
+  {id:"VM-004",tier:"FRONTIER",name:"Wormable vulnerability — network propagation segmentation",cat:"Vulnerability Mgmt",sev:"Critical",frameworks:"NIST CSF RS.MI-1, MITRE T1210, CIS Control 12.1",owner:"Vuln Mgmt",risk:9,status:"Fail",rem:"Open",pt_ref:"PT-2024-059",vm_ref:"VM-2024-094"},
+  // CRITICAL — no PT/VM ref; managed controls
+  {id:"IAM-003",tier:"CRITICAL",name:"Orphaned account detection post-offboarding (>24h SLA)",cat:"Identity & Access",sev:"High",frameworks:"NIST CSF PR.AC-1, ISO 27001 A.9.2.6, SOC2 CC6.2",owner:"Identity Team",risk:5,status:"Pass",rem:"Closed",pt_ref:"",vm_ref:""},
+  {id:"IAM-004",tier:"CRITICAL",name:"Segregation of duties (SoD) conflict compensatory alerting",cat:"Identity & Access",sev:"High",frameworks:"ISO 27001 A.6.1.2, SOC2 CC6.3, PCI-DSS 6.4",owner:"IGA Team",risk:6,status:"Review",rem:"Open",pt_ref:"",vm_ref:""},
+  {id:"IAM-005",tier:"CRITICAL",name:"Dormant privileged account (>30 day inactivity) auto-suspension",cat:"Identity & Access",sev:"High",frameworks:"NIST CSF PR.AC-1, CIS Control 5.3, ISO 27001 A.9.2.4",owner:"PAM Team",risk:5,status:"Pass",rem:"Closed",pt_ref:"",vm_ref:""},
+  {id:"DS-002",tier:"CRITICAL",name:"Encryption at rest — backup and cold storage verification",cat:"Data Security",sev:"High",frameworks:"NIST CSF PR.DS-1, HIPAA 164.312(a)(2)(iv), PCI-DSS 3.5",owner:"Data Sec",risk:5,status:"Pass",rem:"Closed",pt_ref:"",vm_ref:""},
+  {id:"DS-007",tier:"CRITICAL",name:"Data classification label bypass detection",cat:"Data Security",sev:"Medium",frameworks:"NIST CSF PR.DS-1, ISO 27001 A.8.2.2, GDPR Art.5",owner:"Data Gov",risk:3,status:"Pass",rem:"Closed",pt_ref:"",vm_ref:""},
+  {id:"INF-003",tier:"CRITICAL",name:"Container escape detection in unpatched runtime",cat:"Infrastructure",sev:"High",frameworks:"NIST CSF DE.CM-4, CIS Docker Benchmark, MITRE T1611",owner:"Platform",risk:4,status:"Pass",rem:"Closed",pt_ref:"",vm_ref:""},
+  {id:"INF-004",tier:"CRITICAL",name:"CIS benchmark drift alerting — hardened baseline deviation",cat:"Infrastructure",sev:"Medium",frameworks:"CIS Controls v8, NIST CSF PR.IP-1, ISO 27001 A.12.6.2",owner:"Infra Sec",risk:3,status:"Pass",rem:"Closed",pt_ref:"",vm_ref:""},
+  {id:"NET-005",tier:"CRITICAL",name:"Firewall exception age — stale rule detection (>90 days)",cat:"Network & Perimeter",sev:"Medium",frameworks:"NIST CSF PR.IP-1, PCI-DSS 1.2, ISO 27001 A.13.1.2",owner:"Network Sec",risk:3,status:"Pass",rem:"Closed",pt_ref:"",vm_ref:""},
+  {id:"NET-003",tier:"CRITICAL",name:"East-west lateral movement — internal traffic anomaly",cat:"Network & Perimeter",sev:"High",frameworks:"NIST CSF DE.CM-1, Zero Trust NIST 800-207, MITRE T1021",owner:"Network Sec",risk:7,status:"Fail",rem:"Open",pt_ref:"",vm_ref:""},
+  {id:"APP-001",tier:"CRITICAL",name:"WAF rule coverage — unpatched OWASP Top 10 vulnerability",cat:"Application Security",sev:"High",frameworks:"NIST CSF PR.IP-12, OWASP Top 10, ISO 27001 A.14.2.8",owner:"AppSec",risk:5,status:"Pass",rem:"Closed",pt_ref:"",vm_ref:""},
+  {id:"APP-003",tier:"CRITICAL",name:"API rate limiting — compensatory control for missing auth enforcement",cat:"Application Security",sev:"Medium",frameworks:"NIST CSF PR.AC-3, OWASP API4, SOC2 CC6.1",owner:"AppSec",risk:3,status:"Pass",rem:"Closed",pt_ref:"",vm_ref:""},
+  {id:"EP-002",tier:"CRITICAL",name:"EDR telemetry gap — unmanaged BYOD / unregistered endpoint",cat:"Endpoint & EDR",sev:"High",frameworks:"NIST CSF PR.AC-3, CIS Control 1.1, ISO 27001 A.6.2.1",owner:"Endpoint Sec",risk:7,status:"Fail",rem:"Open",pt_ref:"",vm_ref:""},
+  {id:"EP-003",tier:"CRITICAL",name:"USB / removable media block — DLP bypass compensatory alert",cat:"Endpoint & EDR",sev:"Medium",frameworks:"NIST CSF PR.DS-5, ISO 27001 A.8.3.1, CIS Control 10.3",owner:"Endpoint Sec",risk:3,status:"Pass",rem:"Closed",pt_ref:"",vm_ref:""},
+  {id:"SOC-002",tier:"CRITICAL",name:"Log integrity — immutable audit trail tampering detection",cat:"Security Operations",sev:"High",frameworks:"NIST CSF PR.PT-1, ISO 27001 A.12.4.2, MITRE T1070",owner:"SOC Team",risk:5,status:"Pass",rem:"Closed",pt_ref:"",vm_ref:""},
+  {id:"SOC-004",tier:"CRITICAL",name:"Mean time to detect (MTTD) SLA breach — critical incident alert",cat:"Security Operations",sev:"High",frameworks:"NIST CSF DE.DP-4, ISO 27001 A.16.1.1, SOC2 CC7.3",owner:"SOC Team",risk:6,status:"Review",rem:"Open",pt_ref:"",vm_ref:""},
+  {id:"CSP-001",tier:"CRITICAL",name:"Cloud security posture (CSPM) — public resource exposure",cat:"Cloud Security",sev:"Critical",frameworks:"NIST CSF PR.DS-5, CIS AWS/Azure/GCP, ISO 27001 A.13.1.3",owner:"Cloud Sec",risk:8,status:"Fail",rem:"Open",pt_ref:"",vm_ref:""},
+  {id:"CSP-004",tier:"CRITICAL",name:"Cloud logging — disabled or incomplete audit trail",cat:"Cloud Security",sev:"High",frameworks:"NIST CSF PR.PT-1, CIS AWS 2.x, ISO 27001 A.12.4.1",owner:"Cloud Sec",risk:5,status:"Pass",rem:"Closed",pt_ref:"",vm_ref:""},
+  {id:"VM-001",tier:"CRITICAL",name:"Critical CVE patch window SLA breach — compensatory IDS rules",cat:"Vulnerability Mgmt",sev:"Critical",frameworks:"NIST CSF RS.MI-3, CIS Control 7.4, ISO 27001 A.12.6.1",owner:"Vuln Mgmt",risk:8,status:"Fail",rem:"Open",pt_ref:"",vm_ref:""},
+  {id:"VM-003",tier:"CRITICAL",name:"Exploitability scoring — EPSS threshold alert (>50%)",cat:"Vulnerability Mgmt",sev:"High",frameworks:"NIST CSF ID.RA-1, CVSS v3.1, CISA KEV catalogue",owner:"Vuln Mgmt",risk:6,status:"Review",rem:"Open",pt_ref:"",vm_ref:""},
+  {id:"GRC-001",tier:"CRITICAL",name:"Policy exception — un-reviewed exception (>30 days) alert",cat:"Compliance & GRC",sev:"Medium",frameworks:"ISO 27001 A.18.2.2, SOC2 CC9.2, NIST CSF ID.GV-1",owner:"GRC Team",risk:3,status:"Pass",rem:"Closed",pt_ref:"",vm_ref:""},
+  {id:"GRC-002",tier:"CRITICAL",name:"Third-party risk — unassessed vendor with data access",cat:"Compliance & GRC",sev:"High",frameworks:"NIST CSF ID.SC-2, ISO 27001 A.15.1.1, SOC2 CC9.2",owner:"GRC Team",risk:5,status:"Review",rem:"Open",pt_ref:"",vm_ref:""},
+];
+
+const DEFAULT_FINDINGS=[
+  {id:"PT-2024-029",src:"Pentest",title:"Misconfigured S3 bucket — public read access",cve:"",cvss:"9.8",sev:"Critical",asset:"s3://prod-data-bucket",cat:"Data Security",controls:"DS-005, CSP-005",status:"Open"},
+  {id:"PT-2024-032",src:"Pentest",title:"SQL injection in /api/orders endpoint",cve:"CVE-2024-1234",cvss:"8.8",sev:"High",asset:"api.corp.com/api/orders",cat:"Application Security",controls:"APP-005",status:"In Progress"},
+  {id:"PT-2024-033",src:"Pentest",title:"DLP bypass via personal webmail upload",cve:"",cvss:"7.5",sev:"High",asset:"CORP-WS-042",cat:"Data Security",controls:"DS-001",status:"Open"},
+  {id:"PT-2024-039",src:"Pentest",title:"AWS IAM role with AdministratorAccess on EC2",cve:"",cvss:"8.1",sev:"High",asset:"EC2 i-0abc1234",cat:"Infrastructure",controls:"INF-007",status:"Open"},
+  {id:"PT-2024-041",src:"Pentest",title:"Unmasked PII in dev database accessible to all staff",cve:"",cvss:"7.2",sev:"High",asset:"db-dev-01.internal",cat:"Data Security",controls:"DS-004",status:"In Progress"},
+  {id:"PT-2024-045",src:"Pentest",title:"Credential stuffing — no rate limiting on /login",cve:"",cvss:"7.5",sev:"High",asset:"auth.corp.com",cat:"Application Security",controls:"APP-002",status:"Open"},
+  {id:"PT-2024-047",src:"Pentest",title:"MFA bypass via SMTP legacy auth in Exchange Online",cve:"",cvss:"8.8",sev:"High",asset:"Exchange Online",cat:"Identity & Access",controls:"IAM-001",status:"Open"},
+  {id:"PT-2024-051",src:"Pentest",title:"Standing DA account — no JIT, used for routine tasks",cve:"",cvss:"9.0",sev:"Critical",asset:"AD Domain",cat:"Identity & Access",controls:"IAM-002",status:"In Progress"},
+  {id:"PT-2024-055",src:"Pentest",title:"Kerberoasting — 3 SPNs with weak RC4 passwords",cve:"",cvss:"8.1",sev:"High",asset:"AD Domain",cat:"Identity & Access",controls:"IAM-010",status:"In Progress"},
+  {id:"PT-2024-058",src:"Pentest",title:"C2 beacon over DNS TXT records — beaconing every 30s",cve:"",cvss:"9.8",sev:"Critical",asset:"Internal 10.0.4.22",cat:"Network & Perimeter",controls:"NET-001",status:"Open"},
+  {id:"PT-2024-059",src:"Pentest",title:"EternalBlue path via SMBv1 enabled hosts",cve:"CVE-2017-0144",cvss:"9.8",sev:"Critical",asset:"14 internal hosts",cat:"Vulnerability Mgmt",controls:"VM-004",status:"Open"},
+  {id:"PT-2024-062",src:"Pentest",title:"Pass-the-hash — NTLM relay via unpatched host",cve:"",cvss:"9.0",sev:"Critical",asset:"Internal network",cat:"Identity & Access",controls:"IAM-007",status:"Open"},
+  {id:"PT-2024-064",src:"Pentest",title:"DNS exfiltration via long subdomain queries",cve:"",cvss:"8.1",sev:"High",asset:"DNS resolver",cat:"Network & Perimeter",controls:"NET-002",status:"In Progress"},
+  {id:"PT-2024-067",src:"Pentest",title:"Kubernetes pod escape to host via privileged container",cve:"CVE-2024-5678",cvss:"9.1",sev:"Critical",asset:"k8s cluster prod",cat:"Infrastructure",controls:"INF-008",status:"Open"},
+  {id:"PT-2024-069",src:"Pentest",title:"LotL — LOLBin chain via certutil + mshta",cve:"",cvss:"8.8",sev:"Critical",asset:"CORP-WS-018",cat:"Endpoint & EDR",controls:"EP-001",status:"Open"},
+  {id:"PT-2024-071",src:"Pentest",title:"SAML response signature bypass — unsigned assertion accepted",cve:"",cvss:"9.5",sev:"Critical",asset:"SSO gateway",cat:"Identity & Access",controls:"IAM-009",status:"Open"},
+  {id:"PT-2024-073",src:"Pentest",title:"Process hollowing via notepad.exe — Cobalt Strike beacon",cve:"",cvss:"9.0",sev:"Critical",asset:"CORP-WS-031",cat:"Endpoint & EDR",controls:"EP-004",status:"In Progress"},
+  {id:"PT-2024-074",src:"Pentest",title:"Tampered build artifact — checksum mismatch in pipeline",cve:"",cvss:"9.5",sev:"Critical",asset:"CI/CD Jenkins",cat:"Infrastructure",controls:"INF-005",status:"Open"},
+  {id:"PT-2024-088",src:"Pentest",title:"VSS deletion script prior to simulated ransomware",cve:"",cvss:"9.8",sev:"Critical",asset:"File server FS-01",cat:"Data Security",controls:"DS-006",status:"Open"},
+  {id:"VM-2024-087",src:"Nessus",title:"OpenSSL critical vulnerability — unpatched servers",cve:"CVE-2024-0001",cvss:"9.8",sev:"Critical",asset:"12 Linux hosts",cat:"Infrastructure",controls:"INF-001",status:"Open"},
+  {id:"VM-2024-094",src:"Tenable",title:"SMBv1 enabled — EternalBlue exposure",cve:"CVE-2017-0144",cvss:"9.8",sev:"Critical",asset:"14 hosts",cat:"Vulnerability Mgmt",controls:"VM-004",status:"Open"},
+  {id:"VM-2024-101",src:"Nessus",title:"GCS bucket with allUsers ACL — public read",cve:"",cvss:"9.1",sev:"Critical",asset:"GCS prod-assets",cat:"Data Security",controls:"DS-005, CSP-005",status:"In Progress"},
+  {id:"VM-2024-108",src:"Nessus",title:"S3 bucket ACL — world readable, contains PII",cve:"",cvss:"9.5",sev:"Critical",asset:"s3://hr-archive",cat:"Cloud Security",controls:"CSP-005",status:"In Progress"},
+  {id:"VM-2024-109",src:"Tenable",title:"EC2 instance profile — AdministratorAccess",cve:"",cvss:"8.5",sev:"High",asset:"i-0def5678",cat:"Infrastructure",controls:"INF-007",status:"Open"},
+];
+
+const DEFAULT_TREND=[
+  {label:"Apr 01",passRate:22,ftPassRate:0},{label:"Apr 15",passRate:28,ftPassRate:5},
+  {label:"May 01",passRate:34,ftPassRate:9},{label:"May 15",passRate:40,ftPassRate:14},
+  {label:"Jun 01",passRate:46,ftPassRate:18},{label:"Jun 15",passRate:52,ftPassRate:23},
+  {label:"Jun 26",passRate:58,ftPassRate:27},
+];
+
+// ═══ STATE ═════════════════════════════════════════════════════════════════
+let CONTROLS=[...DEFAULT_CONTROLS], FINDINGS=[...DEFAULT_FINDINGS], TREND=[...DEFAULT_TREND];
+let results={}, rems={}, runHistory=[], evidenceItems=[];
+let activeFilter='all', activeCat='all', activeFtFilter='all';
+let activeRemFilter='all', activeFwFilter='all', activeFindFilter='all';
+let selectedRow=null, allRunning=false;
+let settings={simMode:true,runInterval:120,alertFt:true};
+let chartInstances={};
+
+const CONNECTORS=[
+  {name:"Azure Active Directory",icon:"ti-brand-azure",status:"live",desc:"Identity data and access logs"},
+  {name:"CrowdStrike Falcon",icon:"ti-shield",status:"live",desc:"Endpoint detection & EDR telemetry"},
+  {name:"Splunk SIEM",icon:"ti-search",status:"off",desc:"Security event correlation"},
+  {name:"Tenable.sc",icon:"ti-bug",status:"off",desc:"Vulnerability scan and patch status"},
+  {name:"CyberArk PAM",icon:"ti-lock",status:"off",desc:"Privileged access management"},
+];
+
+const CAT_ICONS={"Identity & Access":"ti-user-shield","Data Security":"ti-database-lock","Infrastructure":"ti-server","Network & Perimeter":"ti-topology-star","Application Security":"ti-code","Endpoint & EDR":"ti-device-laptop","Security Operations":"ti-eye","Cloud Security":"ti-cloud","Vulnerability Mgmt":"ti-bug","Compliance & GRC":"ti-certificate"};
+const stHTML={Pass:'<span class="badge b-pass"><i class="ti ti-check"></i> Pass</span>',Fail:'<span class="badge b-fail"><i class="ti ti-x"></i> Fail</span>',Review:'<span class="badge b-warn"><i class="ti ti-alert-triangle"></i> Review</span>',Pending:'<span class="badge b-pend">Pending</span>'};
+const sevDot={Critical:"sc",High:"sh",Medium:"sm",Low:"sl"};
+const tierBadge=c=>c.tier==='FRONTIER'?'<span class="tier-ft">&#9889; Frontier</span>':'<span class="tier-cr">Critical</span>';
+
+// ═══ XLSX LOAD ══════════════════════════════════════════════════════════════
+function loadXlsx(input){
+  const file=input.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const wb=XLSX.read(e.target.result,{type:"binary"});
+      const ms=wb.Sheets["Controls_Master"];
+      if(ms){
+        const rows=XLSX.utils.sheet_to_json(ms,{range:3});
+        if(rows.length){
+          CONTROLS=rows.filter(r=>r["Control ID"]).map(r=>({
+            id:r["Control ID"]||"",tier:r["Tier"]||"CRITICAL",
+            name:r["Control Name"]||"",cat:r["Control Category"]||"",
+            sev:r["Severity"]||"Medium",frameworks:r["Frameworks Mapped"]||"",
+            owner:r["Owner Team"]||"",risk:Number(r["Risk Score"])||5,
+            status:r["Test Status"]||"Pending",rem:r["Remediation Status"]||"Open",
+            pt_ref:r["PT Finding Ref"]||"",vm_ref:r["VM Finding Ref"]||"",
+          }));
+          CONTROLS.forEach(c=>{if(c.status!=="Pending")results[c.id]=c.status;});
+        }
+      }
+      const vf=wb.Sheets["Vuln_Findings"];
+      if(vf){
+        const vrows=XLSX.utils.sheet_to_json(vf,{range:3});
+        if(vrows.length)FINDINGS=vrows.filter(r=>r["Finding ID"]).map(r=>({
+          id:r["Finding ID"]||"",src:r["Source"]||"",title:r["Title"]||"",
+          cve:r["CVE / Ref"]||"",cvss:String(r["CVSS Score"]||""),sev:r["Severity"]||"",
+          asset:r["Affected Asset"]||"",cat:r["Category"]||"",
+          controls:r["Mapped Control IDs"]||"",status:r["Status"]||"Open",
+        }));
+      }
+      const rh=wb.Sheets["Run_History"];
+      if(rh){
+        const hrows=XLSX.utils.sheet_to_json(rh,{range:2});
+        if(hrows.length)TREND=hrows.map(r=>({label:r["Run Date"]||"",passRate:Number(r["Pass Rate (%)"])||0,ftPassRate:Number(r["Frontier Pass Rate (%)"])||0}));
+      }
+      /* PLACEHOLDER: read Category_Summary, Tier_Summary, Framework_Coverage sheets */
+      document.getElementById('dataBadge').style.background='var(--t50)';
+      document.getElementById('dataBadgeLabel').textContent=file.name+' \u2713';
+      document.getElementById('dataSource').textContent=file.name;
+      renderAll();refreshCharts();
+      notify(file.name+' loaded \u2014 '+CONTROLS.length+' controls ('+CONTROLS.filter(c=>c.tier==='FRONTIER').length+' Frontier)','pass');
+    }catch(err){notify('Error: '+err.message,'fail');}
+    input.value='';
+  };
+  reader.readAsBinaryString(file);
+}
+
+// ═══ SCAN INGESTION ═════════════════════════════════════════════════════════
+function ingestScans(input){
+  const files=Array.from(input.files||[]);if(!files.length)return;
+  const tags=document.getElementById('scanFileTags');
+  files.forEach(f=>{
+    tags.innerHTML+=`<span class="scan-tag"><i class="ti ti-file-check"></i>${f.name}</span>`;
+    /*
+      PLACEHOLDER: parse f as xlsx/csv/json, extract finding rows,
+      match CVEs or keywords to control IDs in CONTROLS,
+      set matched controls' tier to "FRONTIER",
+      push new findings into FINDINGS array.
+      Dedup: if control already FRONTIER, just add the finding ref.
+    */
+  });
+  const ftCount=CONTROLS.filter(c=>c.tier==='FRONTIER').length;
+  document.getElementById('scan-total').textContent=FINDINGS.length;
+  document.getElementById('scan-tagged').textContent=ftCount;
+  document.getElementById('scan-multi').textContent=FINDINGS.filter(f=>(f.controls||'').includes(',')).length;
+  renderFindingsList();
+  notify(files.length+' scan file(s) queued \u2014 add parsing logic in ingestScans()','info');
+}
+
+// ═══ SIDEBAR ════════════════════════════════════════════════════════════════
+function buildCatButtons(){
+  const cats=[...new Set(CONTROLS.map(c=>c.cat))].sort();
+  document.getElementById('catButtons').innerHTML=cats.map(cat=>{
+    const n=CONTROLS.filter(c=>c.cat===cat).length;
+    const icon=CAT_ICONS[cat]||'ti-shield';
+    return `<button class="cat-btn" onclick="selectCat(this,'${cat}')">
+      <div class="cat-icon" style="background:var(--bg2)"><i class="ti ${icon}" style="color:var(--tx2);font-size:12px"></i></div>
+      <span style="flex:1;text-align:left;font-size:11px">${cat}</span>
+      <span class="cat-count">${n}</span>
+    </button>`;
+  }).join('');
+  document.getElementById('cnt-all').textContent=CONTROLS.length;
+  document.getElementById('cnt-ft').textContent=CONTROLS.filter(c=>c.tier==='FRONTIER').length;
+  document.getElementById('cnt-cr').textContent=CONTROLS.filter(c=>c.tier==='CRITICAL').length;
+}
+
+// ═══ TABLE ══════════════════════════════════════════════════════════════════
+function renderTable(){
+  const vis=CONTROLS.filter(c=>{
+    if(activeCat==='FRONTIER')return c.tier==='FRONTIER';
+    if(activeCat==='CRITICAL')return c.tier==='CRITICAL';
+    if(activeCat!=='all'&&c.cat!==activeCat)return false;
+    const s=results[c.id]||'Pending';
+    if(activeFilter==='FRONTIER')return c.tier==='FRONTIER';
+    if(activeFilter==='Fail'&&s!=='Fail')return false;
+    if(activeFilter==='Review'&&s!=='Review')return false;
+    if(activeFilter==='Pass'&&s!=='Pass')return false;
+    if(activeFilter==='Critical'&&c.sev!=='Critical')return false;
+    return true;
+  }).sort((a,b)=>{if(a.tier!==b.tier)return a.tier==='FRONTIER'?-1:1;return b.risk-a.risk;});
+  const tbody=document.getElementById('controlBody');
+  if(!vis.length){tbody.innerHTML=`<tr><td colspan="12" style="text-align:center;padding:28px;color:var(--tx2)">No controls match filter.</td></tr>`;return;}
+  tbody.innerHTML=vis.map((c,i)=>{
+    const s=results[c.id]||'Pending';const isFt=c.tier==='FRONTIER';
+    const sc=c.risk>=9?'var(--r600)':c.risk>=6?'var(--a600)':'var(--t600)';
+    const fwShort=(c.frameworks||'').split(',').map(f=>f.trim().split(' ')[0]).filter((v,i,a)=>a.indexOf(v)===i).slice(0,3).join(', ');
+    return `<tr class="${isFt?'ft-row':''} ${selectedRow===c.id?'selected':''}" onclick="selectedRow=selectedRow==='${c.id}'?null:'${c.id}';renderTable()">
+      <td style="color:var(--tx3);font-size:10px">${i+1}</td>
+      <td><span class="ctrl-id ${isFt?'ft':''}">${c.id}</span></td>
+      <td>${tierBadge(c)}</td>
+      <td style="font-size:11px;max-width:280px">${c.name}</td>
+      <td style="font-size:10px;color:var(--tx2);white-space:nowrap">${c.cat}</td>
+      <td style="white-space:nowrap"><span class="sev-dot ${sevDot[c.sev]||'sm'}"></span>${c.sev}</td>
+      <td style="font-size:9px;color:var(--tx2);max-width:150px">${fwShort||'&mdash;'}</td>
+      <td>${stHTML[s]||stHTML.Pending}</td>
+      <td><span style="font-weight:700;color:${sc}">${c.risk}</span></td>
+      <td>${c.pt_ref?`<span class="pt-pill">${c.pt_ref}</span>`:''}</td>
+      <td>${c.vm_ref?`<span class="vm-pill">${c.vm_ref}</span>`:''}</td>
+      <td style="display:flex;gap:3px">
+        <button class="run-btn ${isFt?'ft':''}" onclick="event.stopPropagation();runTest('${c.id}')">Run</button>
+        <button class="run-btn" onclick="event.stopPropagation();openModal('detail','${c.id}')">&#8230;</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// ═══ FINDINGS LIST ══════════════════════════════════════════════════════════
+function renderFindingsList(){
+  const vis=FINDINGS.filter(f=>{
+    if(activeFindFilter==='Critical')return f.sev==='Critical';
+    if(activeFindFilter==='High')return f.sev==='High';
+    if(activeFindFilter==='PT')return f.id.startsWith('PT-');
+    if(activeFindFilter==='VM')return f.id.startsWith('VM-');
+    return true;
+  });
+  document.getElementById('scan-total').textContent=FINDINGS.length;
+  document.getElementById('scan-tagged').textContent=CONTROLS.filter(c=>c.tier==='FRONTIER').length;
+  document.getElementById('scan-multi').textContent=FINDINGS.filter(f=>(f.controls||'').includes(',')).length;
+  const el=document.getElementById('findingsList');
+  if(!vis.length){el.innerHTML=`<div style="text-align:center;padding:32px;color:var(--tx2);font-size:12px">No findings. Load controls-data.xlsx or upload scan files above.</div>`;return;}
+  el.innerHTML=vis.map(f=>{
+    const isPT=f.id.startsWith('PT-');
+    const sevCls=f.sev==='Critical'?'crit':f.sev==='High'?'high':'med';
+    const ctrls=(f.controls||'').split(',').map(s=>s.trim()).filter(Boolean);
+    return `<div class="finding-item ${sevCls}">
+      <div style="flex:1">
+        <div class="finding-id">${f.id} ${isPT?'<span class="pt-pill">PT</span>':'<span class="vm-pill">VM</span>'}</div>
+        <div class="finding-title">${f.title}</div>
+        <div style="font-size:10px;color:var(--tx2);margin-top:2px">${f.asset}${f.cve?' &middot; <code>'+f.cve+'</code>':''}</div>
+        <div class="finding-meta">
+          <span class="badge ${f.sev==='Critical'?'b-fail':f.sev==='High'?'b-warn':'b-pend'}">${f.sev}</span>
+          ${ctrls.length>1?`<span class="badge" style="background:var(--a50);color:var(--a600)">&rarr; ${ctrls.length} controls</span>`:''}
+          <span class="badge" style="background:var(--p50);color:var(--p600)">${f.cat}</span>
+          <span style="font-size:9px;color:var(--tx2)">Controls: <code>${f.controls||'&mdash;'}</code></span>
+        </div>
+      </div>
+      <div style="flex-shrink:0;text-align:right">
+        <span class="badge ${f.status==='Open'?'b-fail':f.status==='Closed'?'b-pass':'b-warn'}">${f.status}</span>
+        <div style="font-size:10px;color:var(--tx2);margin-top:4px">CVSS ${f.cvss||'&mdash;'}</div>
+        ${ctrls.length?`<button class="run-btn" style="margin-top:6px;font-size:10px" onclick="ctrls=${JSON.stringify(ctrls)};ctrls.forEach((id,i)=>setTimeout(()=>runTest(id),i*${parseInt(settings.runInterval)||120}))">Run mapped</button>`:''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ═══ STATS ══════════════════════════════════════════════════════════════════
+function updateStats(){
+  const ft=CONTROLS.filter(c=>c.tier==='FRONTIER');
+  const tested=CONTROLS.filter(c=>results[c.id]);
+  const pass=tested.filter(c=>results[c.id]==='Pass').length;
+  const fail=tested.filter(c=>results[c.id]==='Fail').length;
+  const warn=tested.filter(c=>results[c.id]==='Review').length;
+  const tot=tested.length;
+  const ftFail=ft.filter(c=>results[c.id]==='Fail').length;
+  const ftPass=ft.filter(c=>results[c.id]==='Pass').length;
+  document.getElementById('st-ft').textContent=ft.length;
+  document.getElementById('st-ft-sub').textContent=ftFail+' failing \u00b7 '+ftPass+' passing';
+  document.getElementById('st-total').textContent=CONTROLS.length;
+  document.getElementById('st-sub').textContent=tot+' tested';
+  document.getElementById('st-pass').textContent=pass;
+  document.getElementById('st-fail').textContent=fail;
+  document.getElementById('st-warn').textContent=warn;
+  document.getElementById('st-pass-pct').textContent=tot?Math.round(pass/tot*100)+'% pass rate':'&mdash;';
+  document.getElementById('st-fail-pct').textContent=tot?Math.round(fail/tot*100)+'% failure rate':'&mdash;';
+  document.getElementById('st-warn-pct').textContent=tot?Math.round(warn/tot*100)+'% review':'&mdash;';
+  document.getElementById('ftBannerTotal').textContent=ft.length;
+  document.getElementById('ftBannerFail').textContent=ftFail;
+  document.getElementById('ftBannerPass').textContent=ftPass;
+  document.getElementById('ftBannerSub').textContent=ftFail>0?'\u26a1 '+ftFail+' Frontier control'+(ftFail>1?'s':'')+' failing \u2014 P0 escalation required.':'All tested Frontier controls passing \u2713';
+  // Coverage grid
+  const cats=[...new Set(CONTROLS.map(c=>c.cat))].sort();
+  document.getElementById('covGrid').innerHTML=cats.map(cat=>{
+    const cc=CONTROLS.filter(c=>c.cat===cat);
+    const n=cc.filter(c=>results[c.id]).length;const pct=Math.round(n/cc.length*100);
+    const col=pct>=80?'var(--t600)':pct>=40?'var(--a400)':'var(--r600)';
+    return `<div><div style="font-size:10px;color:var(--tx2);margin-bottom:2px">${cat}</div><div style="font-size:12px;font-weight:500">${n}/${cc.length} (${pct}%)</div><div class="prog-wrap"><div class="prog-fill" style="width:${pct}%;background:${col}"></div></div></div>`;
+  }).join('');
+  buildCatButtons();
+}
+
+// ═══ RUN TEST ════════════════════════════════════════════════════════════════
+function runTest(id){
+  const ctrl=CONTROLS.find(c=>c.id===id);if(!ctrl)return;
+  const isFt=ctrl.tier==='FRONTIER';
+  /*
+    PLACEHOLDER: live API test call
+    const resp = await fetch('YOUR_ENDPOINT/test', {
+      method:'POST', headers:{'Authorization':'Bearer TOKEN'},
+      body: JSON.stringify({controlId:id, ptRef:ctrl.pt_ref, vmRef:ctrl.vm_ref})
+    });
+    const r = (await resp.json()).outcome; // 'Pass'|'Fail'|'Review'
+  */
+  const ftPool=['Fail','Fail','Fail','Review','Pass'];
+  const crPool=['Pass','Pass','Pass','Fail','Review'];
+  const r=(isFt?ftPool:crPool)[Math.floor(Math.random()*5)];
+  results[id]=r;
+  addEvidence(ctrl,r);
+  setStatus((isFt?'\u26a1 ':'')+id+' \u2192 '+r.toUpperCase(),r==='Fail'?(isFt?'ft':'error'):r==='Review'?'running':'');
+  document.getElementById('lastRun').textContent=new Date().toLocaleTimeString();
+  if(r==='Fail'&&isFt&&settings.alertFt)notify('\u26a1 P0 \u2014 Frontier failure: '+id,'ft');
+  renderTable();updateStats();renderFrontierCards();renderHeatMap();renderMatrix();renderRemediation();
+}
+
+function runFrontierOnly(){
+  const ft=CONTROLS.filter(c=>c.tier==='FRONTIER');
+  let i=0;const go=()=>{if(i>=ft.length){notify('Frontier suite complete','ft');refreshCharts();return;}runTest(ft[i].id);i++;setTimeout(go,parseInt(settings.runInterval)||120);};go();
+}
+
+function runAllTests(){
+  if(allRunning)return;allRunning=true;
+  const btn=document.getElementById('runAllBtn');
+  btn.innerHTML='<i class="ti ti-loader"></i> Running\u2026';btn.disabled=true;
+  let i=0;
+  const go=()=>{
+    if(i>=CONTROLS.length){
+      allRunning=false;btn.innerHTML='<i class="ti ti-check"></i> Complete';btn.disabled=false;
+      setTimeout(()=>{btn.innerHTML='<i class="ti ti-player-play"></i> Run all';},3000);
+      const sess={ts:new Date(),total:CONTROLS.length,pass:Object.values(results).filter(v=>v==='Pass').length,fail:Object.values(results).filter(v=>v==='Fail').length,warn:Object.values(results).filter(v=>v==='Review').length,snapshot:{...results}};
+      runHistory.unshift(sess);renderHistory();refreshCharts();
+      notify('Run complete \u2014 '+sess.fail+' failures ('+CONTROLS.filter(c=>c.tier==='FRONTIER'&&results[c.id]==='Fail').length+' Frontier)','info');return;
+    }
+    runTest(CONTROLS[i].id);i++;setTimeout(go,parseInt(settings.runInterval)||120);
+  };go();
+}
+
+// ═══ FRONTIER CARDS ═════════════════════════════════════════════════════════
+function renderFrontierCards(){
+  const ft=CONTROLS.filter(c=>c.tier==='FRONTIER').filter(c=>{
+    if(activeFtFilter==='Fail')return results[c.id]==='Fail';
+    if(activeFtFilter==='Review')return results[c.id]==='Review';
+    if(activeFtFilter==='Pass')return results[c.id]==='Pass';
+    return true;
+  }).sort((a,b)=>b.risk-a.risk);
+  const total=CONTROLS.filter(c=>c.tier==='FRONTIER').length;
+  const fail=CONTROLS.filter(c=>c.tier==='FRONTIER'&&results[c.id]==='Fail').length;
+  const pass=CONTROLS.filter(c=>c.tier==='FRONTIER'&&results[c.id]==='Pass').length;
+  const rev=CONTROLS.filter(c=>c.tier==='FRONTIER'&&results[c.id]==='Review').length;
+  document.getElementById('ftMiniStats').innerHTML=[{n:total,l:'Total',col:'var(--ft-acc)'},{n:fail,l:'Failing',col:'#EF4444'},{n:rev,l:'Review',col:'#EF9F27'},{n:pass,l:'Passing',col:'#10B981'}]
+    .map(s=>`<div style="background:rgba(192,132,252,.08);border:.5px solid rgba(192,132,252,.2);border-radius:8px;padding:8px 14px;text-align:center"><div style="font-size:20px;font-weight:600;color:${s.col}">${s.n}</div><div style="font-size:10px;color:#A78BFA;margin-top:1px">${s.l}</div></div>`).join('');
+  const el=document.getElementById('ftCardGrid');
+  if(!ft.length){el.innerHTML=`<div style="text-align:center;padding:40px;color:#A78BFA;font-size:12px">No Frontier controls match filter.</div>`;return;}
+  el.innerHTML=ft.map(c=>{
+    const s=results[c.id]||'Pending';
+    const dotCol={Fail:'#EF4444',Review:'#EF9F27',Pass:'#10B981',Pending:'#7C3AED'}[s]||'#7C3AED';
+    const rCol=c.risk>=9?'#FCA5A5':'#FAC775';
+    const relFinds=FINDINGS.filter(f=>(f.controls||'').split(',').map(x=>x.trim()).includes(c.id));
+    return `<div class="ft-card" onclick="openModal('detail','${c.id}')">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <span class="ft-card-id">${c.id}</span><span class="ft-card-cat">${c.cat}</span>
+      </div>
+      <div class="ft-card-name">${c.name}</div>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+        <div style="width:7px;height:7px;border-radius:50%;background:${dotCol};flex-shrink:0"></div>
+        <span style="font-size:10px;color:${dotCol};font-weight:600">${s}</span>
+        <span style="font-size:11px;font-weight:700;color:${rCol}">Risk ${c.risk}/10</span>
+        ${c.pt_ref?`<span class="ft-card-pt">${c.pt_ref}</span>`:''}
+        ${c.vm_ref?`<span class="ft-card-vm">${c.vm_ref}</span>`:''}
+      </div>
+      ${relFinds.length?`<div style="font-size:9px;color:#A78BFA;margin-bottom:6px">${relFinds.length} finding${relFinds.length>1?'s':''} mapped to this control</div>`:''}
+      <div style="display:flex;gap:5px;margin-top:6px">
+        <button class="run-btn ft" onclick="event.stopPropagation();runTest('${c.id}')"><i class="ti ti-bolt"></i> Run</button>
+        <button class="run-btn ft" onclick="event.stopPropagation();openModal('detail','${c.id}')">Detail</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ═══ CHARTS ═════════════════════════════════════════════════════════════════
+function dc(id){if(chartInstances[id]){chartInstances[id].destroy();delete chartInstances[id];}}
+function refreshCharts(){
+  const ft=CONTROLS.filter(c=>c.tier==='FRONTIER');
+  const cats=[...new Set(CONTROLS.map(c=>c.cat))].sort();
+  dc('chartFtStatus');
+  chartInstances['chartFtStatus']=new Chart(document.getElementById('chartFtStatus'),{type:'doughnut',data:{labels:['Pass','Fail','Review','Pending'],datasets:[{data:[ft.filter(c=>results[c.id]==='Pass').length,ft.filter(c=>results[c.id]==='Fail').length,ft.filter(c=>results[c.id]==='Review').length,ft.filter(c=>!results[c.id]).length],backgroundColor:['#10B981','#EF4444','#EF9F27','#4C1D95'],borderWidth:3,borderColor:'#1A0A2E'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10},color:'#C084FC'}}}}});
+  dc('chartCatBar');
+  chartInstances['chartCatBar']=new Chart(document.getElementById('chartCatBar'),{type:'bar',data:{labels:cats.map(c=>c.length>10?c.slice(0,9)+'\u2026':c),datasets:[{label:'Pass',data:cats.map(cat=>CONTROLS.filter(c=>c.cat===cat&&results[c.id]==='Pass').length),backgroundColor:'#1D9E75'},{label:'Fail',data:cats.map(cat=>CONTROLS.filter(c=>c.cat===cat&&results[c.id]==='Fail').length),backgroundColor:'#E24B4A'},{label:'Review',data:cats.map(cat=>CONTROLS.filter(c=>c.cat===cat&&results[c.id]==='Review').length),backgroundColor:'#EF9F27'},{label:'Pending',data:cats.map(cat=>CONTROLS.filter(c=>c.cat===cat&&!results[c.id]).length),backgroundColor:'#CCCCCC'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10}}}},scales:{x:{stacked:true,grid:{display:false},ticks:{font:{size:9}}},y:{stacked:true,beginAtZero:true,grid:{color:'#f0f0f0'}}}}});
+  dc('chartFtRisk');
+  const ftS=[...ft].sort((a,b)=>b.risk-a.risk);
+  chartInstances['chartFtRisk']=new Chart(document.getElementById('chartFtRisk'),{type:'bar',data:{labels:ftS.map(c=>c.id),datasets:[{label:'Risk',data:ftS.map(c=>c.risk),backgroundColor:ftS.map(c=>c.risk>=9?'#EF4444':'#EF9F27'),borderRadius:3}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{min:5,max:10,grid:{color:'rgba(192,132,252,.15)'},ticks:{color:'#A78BFA',font:{size:9}}},y:{grid:{display:false},ticks:{color:'#C084FC',font:{size:9}}}}}});
+  dc('chartTrend');
+  chartInstances['chartTrend']=new Chart(document.getElementById('chartTrend'),{type:'line',data:{labels:TREND.map(h=>h.label),datasets:[{label:'Overall %',data:TREND.map(h=>h.passRate),borderColor:'#534AB7',backgroundColor:'rgba(83,74,183,.1)',fill:true,tension:.4,pointRadius:3,pointBackgroundColor:'#534AB7'},{label:'Frontier %',data:TREND.map(h=>h.ftPassRate||0),borderColor:'#C084FC',backgroundColor:'rgba(192,132,252,.08)',fill:true,tension:.4,pointRadius:3,pointBackgroundColor:'#C084FC',borderDash:[4,3]}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10}}}},scales:{y:{min:0,max:100,grid:{color:'#f0f0f0'},ticks:{callback:v=>v+'%',font:{size:10}}},x:{grid:{display:false},ticks:{font:{size:10}}}}}});
+  dc('chartFwRadar');
+  const fwTags=[["NIST CSF","NIST CSF"],["ISO 27001","ISO 27001"],["MITRE","MITRE"],["PCI-DSS","PCI-DSS"],["HIPAA","HIPAA"],["SOC 2","SOC2"],["CIS","CIS Control"]];
+  const fwPass=fwTags.map(([,tag])=>{const fc=CONTROLS.filter(c=>(c.frameworks||'').includes(tag));const ft2=fc.filter(c=>results[c.id]);return ft2.length?Math.round(ft2.filter(c=>results[c.id]==='Pass').length/ft2.length*100):0;});
+  chartInstances['chartFwRadar']=new Chart(document.getElementById('chartFwRadar'),{type:'radar',data:{labels:fwTags.map(f=>f[0]),datasets:[{label:'Pass %',data:fwPass,borderColor:'#1A56A0',backgroundColor:'rgba(26,86,160,.15)',pointBackgroundColor:'#1A56A0',pointRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{r:{min:0,max:100,ticks:{stepSize:25,callback:v=>v+'%',font:{size:9}},grid:{color:'#e8e8e8'}}}}});
+  dc('chartOverall');
+  chartInstances['chartOverall']=new Chart(document.getElementById('chartOverall'),{type:'doughnut',data:{labels:['Pass','Fail','Review','Pending'],datasets:[{data:[CONTROLS.filter(c=>results[c.id]==='Pass').length,CONTROLS.filter(c=>results[c.id]==='Fail').length,CONTROLS.filter(c=>results[c.id]==='Review').length,CONTROLS.filter(c=>!results[c.id]).length],backgroundColor:['#1D9E75','#E24B4A','#EF9F27','#CCCCCC'],borderWidth:2,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10}}}}}});
+}
+
+// ═══ HEAT MAP ════════════════════════════════════════════════════════════════
+function renderHeatMap(){
+  const cats=[...new Set(CONTROLS.map(c=>c.cat))].sort();
+  const grid=document.getElementById('heatGrid');if(!grid)return;
+  grid.innerHTML=cats.map(cat=>{
+    const cs=CONTROLS.filter(c=>c.cat===cat);
+    const tested=cs.filter(c=>results[c.id]);
+    const fail=tested.filter(c=>results[c.id]==='Fail');
+    const pass=tested.filter(c=>results[c.id]==='Pass');
+    const ftFail=fail.filter(c=>c.tier==='FRONTIER').length;
+    const critFail=fail.filter(c=>c.sev==='Critical').length;
+    const rs=fail.reduce((a,c)=>a+(c.sev==='Critical'?4:c.sev==='High'?2:1),0);
+    let cls='hn',heat='Not tested';
+    if(tested.length){if(ftFail>0){cls='hft';heat='\u26a1 Frontier fail';}else if(critFail>0){cls='hc';heat='Critical';}else if(rs>4){cls='hh';heat='High risk';}else if(fail.length){cls='hm';heat='Medium risk';}else{cls='hg';heat='Good';}}
+    return `<div class="heat-cell ${cls}" title="${cat}: ${heat}" onclick="selectCat(null,'${cat}');switchTab('overview')">
+      <span class="heat-name">${cat.length>14?cat.slice(0,13)+'\u2026':cat}</span>
+      <span class="heat-score">${tested.length?pass.length+'/'+(pass.length+fail.length):'\u2014'}</span>
+      <span class="heat-sub">${tested.length}/${cs.length} tested</span>
+    </div>`;
+  }).join('');
+  const tb=document.getElementById('heatTableBody');if(!tb)return;
+  tb.innerHTML=[...CONTROLS].sort((a,b)=>{if(a.tier!==b.tier)return a.tier==='FRONTIER'?-1:1;return b.risk-a.risk;}).map(c=>{
+    const s=results[c.id]||'Pending';const sc=c.risk>=9?'var(--r600)':c.risk>=6?'var(--a600)':'var(--t600)';
+    return `<tr class="${c.tier==='FRONTIER'?'ft-row':''}">
+      <td><span class="ctrl-id ${c.tier==='FRONTIER'?'ft':''}">${c.id}</span></td>
+      <td>${tierBadge(c)}</td><td style="font-size:11px">${c.cat}</td>
+      <td style="white-space:nowrap"><span class="sev-dot ${sevDot[c.sev]||'sm'}"></span>${c.sev}</td>
+      <td><span style="font-weight:700;color:${sc}">${c.risk}/10</span></td>
+      <td>${c.pt_ref?`<span class="pt-pill">${c.pt_ref}</span>`:''}</td>
+      <td>${c.vm_ref?`<span class="vm-pill">${c.vm_ref}</span>`:''}</td>
+      <td>${stHTML[s]||stHTML.Pending}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ═══ MATRIX ══════════════════════════════════════════════════════════════════
+function renderMatrix(){
+  const cats=[...new Set(CONTROLS.map(c=>c.cat))].sort();
+  const filtered=CONTROLS.filter(c=>activeFwFilter==='all'||(c.frameworks||'').includes(activeFwFilter));
+  const sorted=[...filtered].sort((a,b)=>{if(a.tier!==b.tier)return a.tier==='FRONTIER'?-1:1;return b.risk-a.risk;});
+  const head=document.getElementById('matrixHead');const body=document.getElementById('matrixBody');if(!head||!body)return;
+  head.innerHTML=`<tr><th>Control ID</th><th>Tier</th><th>Name</th>${cats.map(cat=>`<th style="writing-mode:vertical-rl;transform:rotate(180deg);padding:7px 5px;min-width:26px;font-size:9px">${cat.split(' ')[0]}</th>`).join('')}<th>Status</th></tr>`;
+  body.innerHTML=sorted.map(c=>{
+    const s=results[c.id]||'Pending';const icon={Pass:'<i class="ti ti-check"></i>',Fail:'<i class="ti ti-x"></i>',Review:'<i class="ti ti-alert-triangle"></i>',Pending:'<i class="ti ti-clock"></i>'}[s];
+    const mcls={Pass:'mc-pass',Fail:'mc-fail',Review:'mc-warn',Pending:'mc-pend'}[s];const isFt=c.tier==='FRONTIER';
+    return `<tr class="${isFt?'ft-mrow':''}">
+      <td><span class="ctrl-id ${isFt?'ft':''}">${c.id}</span></td><td>${tierBadge(c)}</td>
+      <td style="max-width:200px;font-size:11px">${c.name}</td>
+      ${cats.map(cat=>`<td style="text-align:center">${c.cat===cat?`<div class="mc ${mcls}" onclick="runTest('${c.id}')" title="Run ${c.id}">${icon}</div>`:'<span style="color:var(--tx3)">&mdash;</span>'}</td>`).join('')}
+      <td>${stHTML[s]||stHTML.Pending}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ═══ EVIDENCE ════════════════════════════════════════════════════════════════
+function addEvidence(ctrl,result){
+  const ts=new Date();const isFt=ctrl.tier==='FRONTIER';
+  const ev={id:ctrl.id,tier:ctrl.tier,name:ctrl.name,cat:ctrl.cat,sev:ctrl.sev,result,ts,
+    log:`[${ts.toISOString()}] ${isFt?'\u26a1 FRONTIER':'  CRITICAL'} CONTROL ${ctrl.id}\n  Category: ${ctrl.cat}\n  Name: ${ctrl.name}\n  Severity: ${ctrl.sev.toUpperCase()}\n  Risk: ${ctrl.risk}/10\n  Outcome: ${result.toUpperCase()}${isFt&&result==='Fail'?'\n  \u26a1 P0 ESCALATION REQUIRED':''}\n  PT ref: ${ctrl.pt_ref||'\u2014'}\n  VM ref: ${ctrl.vm_ref||'\u2014'}\n  Frameworks: ${(ctrl.frameworks||'').split(',').slice(0,3).join(', ')}\n  Owner: ${ctrl.owner||'\u2014'}\n  Engine: Mythos Preview (${settings.simMode?'simulation':'live'})`};
+  evidenceItems.unshift(ev);
+  const cls=isFt&&result==='Fail'?'evft':({Pass:'evg',Fail:'evr',Review:'eva'}[result]||'evw');
+  const line=document.createElement('div');line.className=cls;
+  line.textContent=`[${ts.toLocaleTimeString()}]  ${isFt?'\u26a1 ':' '}${ctrl.id.padEnd(12)}  \u2192 ${result.toUpperCase()}${ctrl.pt_ref?' ['+ctrl.pt_ref+']':''}`;
+  document.getElementById('evLines').prepend(line);
+  renderEvidenceVault();
+}
+function renderEvidenceVault(){
+  const el=document.getElementById('evidenceVault');
+  if(!evidenceItems.length){el.innerHTML=`<div style="text-align:center;padding:40px;color:var(--tx2);font-size:12px"><i class="ti ti-database" style="font-size:28px;display:block;margin-bottom:8px;color:var(--tx3)"></i>No evidence yet.</div>`;return;}
+  el.innerHTML=evidenceItems.map((ev,i)=>{
+    const cls={Pass:'b-pass',Fail:'b-fail',Review:'b-warn'}[ev.result]||'b-pend';const isFt=ev.tier==='FRONTIER';
+    return `<div class="ev-vault-item" style="${isFt?'border-color:var(--ft-bdr)':''}">
+      <div class="ev-vault-head" onclick="toggleEv(${i})" style="${isFt?'background:var(--ft-bg)':''}">
+        ${isFt?'<span style="color:var(--ft-acc)">\u26a1</span>':''}
+        <span class="badge ${cls}">${ev.result}</span>
+        <span class="ctrl-id ${isFt?'ft':''}">${ev.id}</span>
+        <span style="font-size:11px;color:${isFt?'#A78BFA':'var(--tx2)'};flex:1">${ev.name}</span>
+        <span style="font-size:10px;color:var(--tx3)">${ev.ts.toLocaleTimeString()}</span>
+        <i class="ti ti-chevron-down" id="ev-icon-${i}" style="color:var(--tx2);margin-left:6px"></i>
+      </div>
+      <div class="ev-vault-body" id="ev-body-${i}"><div class="ev-code">${ev.log}</div></div>
+    </div>`;
+  }).join('');
+}
+function toggleEv(i){document.getElementById('ev-body-'+i).classList.toggle('open');document.getElementById('ev-icon-'+i).style.transform=document.getElementById('ev-body-'+i).classList.contains('open')?'rotate(180deg)':'';}
+function clearEvidence(){evidenceItems=[];document.getElementById('evLines').innerHTML='';renderEvidenceVault();notify('Evidence cleared','info');}
+function exportEvidence(){download('evidence-'+ts()+'.txt',evidenceItems.map(e=>e.log).join('\n\n---\n\n'));}
+
+// ═══ REMEDIATION ═════════════════════════════════════════════════════════════
+function renderRemediation(){
+  const failed=CONTROLS.filter(c=>results[c.id]==='Fail'||results[c.id]==='Review');
+  failed.forEach(c=>{if(!rems[c.id])rems[c.id]={status:'open',assignee:'',due:''};});
+  let items=failed;
+  if(activeRemFilter==='frontier')items=failed.filter(c=>c.tier==='FRONTIER');
+  else if(activeRemFilter==='open')items=failed.filter(c=>rems[c.id]?.status==='open');
+  else if(activeRemFilter==='inprogress')items=failed.filter(c=>rems[c.id]?.status==='inprogress');
+  else if(activeRemFilter==='closed')items=failed.filter(c=>rems[c.id]?.status==='closed');
+  items.sort((a,b)=>{if(a.tier!==b.tier)return a.tier==='FRONTIER'?-1:1;return b.risk-a.risk;});
+  const el=document.getElementById('remList');
+  if(!items.length){el.innerHTML=`<div style="text-align:center;padding:40px;color:var(--tx2);font-size:12px"><i class="ti ti-check" style="font-size:28px;display:block;margin-bottom:8px;color:var(--t600)"></i>${failed.length?'No items match filter.':'No failures yet.'}</div>`;return;}
+  const sB={open:'<span class="badge b-fail">Open</span>',inprogress:'<span class="badge b-warn">In progress</span>',closed:'<span class="badge b-pass">Closed</span>'};
+  el.innerHTML=items.map(c=>{
+    const isFt=c.tier==='FRONTIER';const rem=rems[c.id];
+    const relF=FINDINGS.filter(f=>(f.controls||'').split(',').map(x=>x.trim()).includes(c.id));
+    return `<div class="rem-item ${isFt?'ft':''}">
+      <div style="flex:1">
+        <div class="rem-title">${isFt?'\u26a1 ':''}<span class="ctrl-id ${isFt?'ft':''}">${c.id}</span> &mdash; ${c.name}</div>
+        ${isFt?'<div style="font-size:10px;color:#EF4444;font-weight:600;margin-top:2px">P0 &mdash; Frontier tier &mdash; executive escalation within 1 hour</div>':''}
+        ${relF.length?`<div style="font-size:10px;color:${isFt?'#A78BFA':'var(--tx2)'};margin-top:3px">Findings: ${relF.map(f=>`<span class="${f.id.startsWith('PT-')?'pt-pill':'vm-pill'}">${f.id}</span>`).join(' ')}</div>`:''}
+        <div class="rem-meta"><span style="font-size:10px;color:${isFt?'#A78BFA':'var(--tx2)'}">${c.cat}</span>${tierBadge(c)}${sB[rem.status]||''}${rem.assignee?`<span style="font-size:10px;color:var(--tx2)">\u2192 ${rem.assignee}</span>`:''}</div>
+      </div>
+      <div class="rem-right">
+        <select class="text-input" style="width:110px;font-size:11px" onchange="updateRem('${c.id}','status',this.value)"><option value="open" ${rem.status==='open'?'selected':''}>Open</option><option value="inprogress" ${rem.status==='inprogress'?'selected':''}>In progress</option><option value="closed" ${rem.status==='closed'?'selected':''}>Closed</option></select>
+        <input class="text-input" style="width:110px;font-size:11px" placeholder="Assignee" value="${rem.assignee}" onchange="updateRem('${c.id}','assignee',this.value)"/>
+        <input class="text-input" style="width:110px;font-size:11px" type="date" value="${rem.due}" onchange="updateRem('${c.id}','due',this.value)"/>
+      </div>
+    </div>`;
+  }).join('');
+}
+function updateRem(id,f,v){if(!rems[id])rems[id]={status:'open',assignee:'',due:''};rems[id][f]=v;renderRemediation();}
+
+// ═══ HISTORY ═════════════════════════════════════════════════════════════════
+function renderHistory(){
+  const el=document.getElementById('historyList');
+  if(!runHistory.length){el.innerHTML=`<div style="text-align:center;padding:40px;color:var(--tx2);font-size:12px"><i class="ti ti-history" style="font-size:28px;display:block;margin-bottom:8px;color:var(--tx3)"></i>No runs yet.</div>`;return;}
+  el.innerHTML=runHistory.map((r,i)=>{
+    const tot=r.pass+r.fail+r.warn;const pct=tot?Math.round(r.pass/tot*100):0;
+    const ftF=CONTROLS.filter(c=>c.tier==='FRONTIER'&&r.snapshot[c.id]==='Fail').length;
+    return `<div class="history-item" onclick="openModal('history-detail',null,${i})">
+      <div style="width:9px;height:9px;border-radius:50%;flex-shrink:0;background:${r.fail>0?'#E24B4A':'#1D9E75'}"></div>
+      <div style="flex:1"><div style="font-size:12px;font-weight:500">Run ${runHistory.length-i} &mdash; ${r.ts.toLocaleDateString()} ${r.ts.toLocaleTimeString()}${ftF>0?` <span style="color:var(--ft-acc);font-size:10px">\u26a1 ${ftF} Frontier fail${ftF>1?'s':''}</span>`:''}</div><div style="font-size:11px;color:var(--tx2)">${r.total} controls &middot; ${pct}% pass rate</div></div>
+      <div style="display:flex;gap:6px"><span class="badge b-pass"><i class="ti ti-check"></i> ${r.pass}</span><span class="badge b-fail"><i class="ti ti-x"></i> ${r.fail}</span><span class="badge b-warn"><i class="ti ti-alert-triangle"></i> ${r.warn}</span></div>
+    </div>`;
+  }).join('');
+}
+function clearHistory(){runHistory=[];renderHistory();notify('History cleared','info');}
+
+// ═══ SETTINGS / CONNECTORS ══════════════════════════════════════════════════
+function renderConnectors(){
+  document.getElementById('connectors').innerHTML=CONNECTORS.map(c=>`<div class="conn-card">
+    <div class="conn-icon"><i class="ti ${c.icon}"></i></div>
+    <div style="flex:1"><div class="conn-name">${c.name}</div><div style="font-size:11px;color:var(--tx2)">${c.desc}</div></div>
+    <span class="badge ${c.status==='live'?'b-pass':'b-pend'}" style="font-size:10px">${c.status==='live'?'Connected':'Disconnected'}</span>
+    <button class="btn" style="margin-left:8px;font-size:11px;padding:4px 9px" onclick="toggleConn('${c.name}')">${c.status==='live'?'Disconnect':'Connect'}</button>
+  </div>`).join('');
+}
+function toggleConn(n){const c=CONNECTORS.find(x=>x.name===n);if(c){c.status=c.status==='live'?'off':'live';renderConnectors();notify(c.name+' '+(c.status==='live'?'connected':'disconnected'),'info');}}
+function saveSetting(k,v){settings[k]=v;if(k==='simMode')document.getElementById('modeLabel').textContent=v?'Simulation':'Live';}
+
+// ═══ MODAL ══════════════════════════════════════════════════════════════════
+function openModal(type,id,data){
+  document.getElementById('modalOverlay').classList.add('open');
+  const box=document.getElementById('modalBox');
+  if(type==='add'){
+    box.className='modal';
+    document.getElementById('modalTitle').textContent='Add compensatory control';
+    document.getElementById('modalSub').textContent='New PT/VM refs automatically set tier to Frontier.';
+    const cats=[...new Set(CONTROLS.map(c=>c.cat))].sort();
+    document.getElementById('modalContent').innerHTML=`<div class="modal-grid">
+      <div class="modal-field"><label>Control ID</label><input id="m-id" placeholder="e.g. IAM-011"/></div>
+      <div class="modal-field"><label>Tier (auto if PT/VM ref present)</label><select id="m-tier"><option value="FRONTIER">\u26a1 Frontier</option><option value="CRITICAL" selected>Critical</option></select></div>
+      <div class="modal-field" style="grid-column:1/-1"><label>Control name</label><input id="m-name" placeholder="What does this control detect or prevent?"/></div>
+      <div class="modal-field"><label>Category</label><select id="m-cat">${cats.map(c=>`<option>${c}</option>`).join('')}</select></div>
+      <div class="modal-field"><label>Severity</label><select id="m-sev"><option>Critical</option><option>High</option><option selected>Medium</option><option>Low</option></select></div>
+      <div class="modal-field" style="grid-column:1/-1"><label>Frameworks mapped (deduped across NIST/ISO/MITRE/PCI etc.)</label><input id="m-fw" placeholder="e.g. NIST CSF PR.AC-7, ISO 27001 A.9.4.2, MITRE T1078"/></div>
+      <div class="modal-field"><label>Owner team</label><input id="m-owner" placeholder="e.g. SOC Team"/></div>
+      <div class="modal-field"><label>Risk score (1\u201310)</label><input id="m-risk" type="number" min="1" max="10" value="7"/></div>
+      <div class="modal-field"><label>PT finding ref (leave blank if none)</label><input id="m-pt" placeholder="e.g. PT-2024-099"/></div>
+      <div class="modal-field"><label>VM finding ref (leave blank if none)</label><input id="m-vm" placeholder="e.g. VM-2024-150"/></div>
+    </div>`;
+    document.getElementById('modalActions').innerHTML=`<button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" onclick="addControl()">Add control</button>`;
+  }else if(type==='detail'){
+    const c=CONTROLS.find(x=>x.id===id);const s=results[c.id]||'Pending';const isFt=c.tier==='FRONTIER';
+    box.className=isFt?'modal ft-modal':'modal';
+    document.getElementById('modalTitle').textContent=(isFt?'\u26a1 ':'')+c.id;
+    document.getElementById('modalSub').textContent=c.name;
+    const relF=FINDINGS.filter(f=>(f.controls||'').split(',').map(x=>x.trim()).includes(c.id));
+    document.getElementById('modalContent').innerHTML=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px">
+      <div><div style="font-size:10px;color:${isFt?'#A78BFA':'var(--tx2)'};margin-bottom:3px">Tier</div>${tierBadge(c)}</div>
+      <div><div style="font-size:10px;color:${isFt?'#A78BFA':'var(--tx2)'};margin-bottom:3px">Category</div><span style="font-size:12px">${c.cat}</span></div>
+      <div><div style="font-size:10px;color:${isFt?'#A78BFA':'var(--tx2)'};margin-bottom:3px">Severity</div><span class="sev-dot ${sevDot[c.sev]||'sm'}"></span>${c.sev}</div>
+      <div><div style="font-size:10px;color:${isFt?'#A78BFA':'var(--tx2)'};margin-bottom:3px">Risk score</div><div style="font-size:18px;font-weight:700;color:${c.risk>=9?'#EF4444':c.risk>=6?'var(--a600)':'var(--t600)'}">${c.risk}/10</div></div>
+      ${c.pt_ref?`<div><div style="font-size:10px;color:${isFt?'#A78BFA':'var(--tx2)'};margin-bottom:3px">PT finding</div><span class="pt-pill">${c.pt_ref}</span></div>`:''}
+      ${c.vm_ref?`<div><div style="font-size:10px;color:${isFt?'#A78BFA':'var(--tx2)'};margin-bottom:3px">VM finding</div><span class="vm-pill">${c.vm_ref}</span></div>`:''}
+      <div style="grid-column:1/-1"><div style="font-size:10px;color:${isFt?'#A78BFA':'var(--tx2)'};margin-bottom:3px">Frameworks (deduped)</div><div style="font-size:11px;color:${isFt?'#DDD6FE':'var(--tx)'};line-height:1.5">${c.frameworks||'\u2014'}</div></div>
+      <div style="grid-column:1/-1"><div style="font-size:10px;color:${isFt?'#A78BFA':'var(--tx2)'};margin-bottom:3px">Status</div>${stHTML[s]||stHTML.Pending}</div>
+      ${relF.length?`<div style="grid-column:1/-1"><div style="font-size:10px;color:${isFt?'#A78BFA':'var(--tx2)'};margin-bottom:3px">Mapped findings (${relF.length})</div>${relF.map(f=>`<div style="font-size:11px;padding:3px 0">${f.id.startsWith('PT-')?'<span class="pt-pill">'+f.id+'</span>':'<span class="vm-pill">'+f.id+'</span>'} &mdash; ${f.title}</div>`).join('')}</div>`:''}
+      ${isFt?'<div style="grid-column:1/-1;background:rgba(239,68,68,.12);border:.5px solid rgba(239,68,68,.25);border-radius:7px;padding:9px;color:#FCA5A5;font-size:11px">\u26a1 Frontier \u2014 any failure triggers P0. Executive escalation within 1 hour.</div>':''}
+    </div>`;
+    document.getElementById('modalActions').innerHTML=`<button class="btn" onclick="closeModal()">Close</button><button class="btn ${isFt?'ft':'primary'}" onclick="closeModal();runTest('${c.id}')">Run test</button>`;
+  }else if(type==='history-detail'){
+    const r=runHistory[data];box.className='modal';
+    document.getElementById('modalTitle').textContent='Run '+(runHistory.length-data)+' \u2014 '+r.ts.toLocaleDateString();
+    document.getElementById('modalSub').textContent=r.total+' controls \u00b7 '+r.pass+' passed \u00b7 '+r.fail+' failed';
+    document.getElementById('modalContent').innerHTML=`<div class="table-wrap" style="max-height:300px;overflow-y:auto"><table><thead><tr><th>Control ID</th><th>Tier</th><th>Status</th></tr></thead><tbody>${CONTROLS.map(c=>`<tr class="${c.tier==='FRONTIER'?'ft-row':''}"><td><span class="ctrl-id ${c.tier==='FRONTIER'?'ft':''}">${c.id}</span></td><td>${tierBadge(c)}</td><td>${stHTML[r.snapshot[c.id]||'Pending']||stHTML.Pending}</td></tr>`).join('')}</tbody></table></div>`;
+    document.getElementById('modalActions').innerHTML=`<button class="btn" onclick="closeModal()">Close</button>`;
+  }else if(type==='connector'){
+    box.className='modal';document.getElementById('modalTitle').textContent='Add connector';document.getElementById('modalSub').textContent='Connect a new enterprise data source.';
+    document.getElementById('modalContent').innerHTML=`<div class="modal-grid"><div class="modal-field" style="grid-column:1/-1"><label>Name</label><input id="c-name" placeholder="e.g. Tenable.io"/></div><div class="modal-field" style="grid-column:1/-1"><label>API endpoint</label><input id="c-url" placeholder="https://cloud.tenable.com/api"/></div></div>`;
+    document.getElementById('modalActions').innerHTML=`<button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" onclick="addConnector()">Add</button>`;
+  }
+}
+function addControl(){
+  const id=document.getElementById('m-id').value.trim(),name=document.getElementById('m-name').value.trim();
+  if(!id||!name){notify('ID and name required','fail');return;}
+  const pt=document.getElementById('m-pt').value.trim(),vm=document.getElementById('m-vm').value.trim();
+  const tier=(pt||vm)?'FRONTIER':document.getElementById('m-tier').value;
+  CONTROLS.push({id,tier,name,cat:document.getElementById('m-cat').value,sev:document.getElementById('m-sev').value,frameworks:document.getElementById('m-fw').value.trim(),owner:document.getElementById('m-owner').value.trim()||'Unassigned',risk:parseInt(document.getElementById('m-risk').value)||7,status:'Pending',rem:'Open',pt_ref:pt,vm_ref:vm});
+  closeModal();renderAll();refreshCharts();notify('Control '+id+' added'+(tier==='FRONTIER'?' as Frontier':''),'info');
+}
+function addConnector(){const n=document.getElementById('c-name').value.trim();if(!n){notify('Name required','fail');return;}CONNECTORS.push({name:n,icon:'ti-plug',status:'off',desc:'Custom connector'});closeModal();renderConnectors();notify('Connector added','info');}
+function closeModal(e){if(!e||e.target===document.getElementById('modalOverlay'))document.getElementById('modalOverlay').classList.remove('open');}
+
+// ═══ FILTERS & NAV ══════════════════════════════════════════════════════════
+function setFilter(el,val){document.querySelectorAll('#tab-overview .chip').forEach(c=>c.classList.remove('active'));el.classList.add('active');activeFilter=val;renderTable();}
+function setFtFilter(el,val){document.querySelectorAll('.ft-chip').forEach(c=>c.classList.remove('active'));el.classList.add('active');activeFtFilter=val;renderFrontierCards();}
+function setRemFilter(el,val){document.querySelectorAll('#remChips .chip').forEach(c=>c.classList.remove('active'));el.classList.add('active');activeRemFilter=val;renderRemediation();}
+function setFindFilter(el,val){document.querySelectorAll('#findChips .chip').forEach(c=>c.classList.remove('active'));el.classList.add('active');activeFindFilter=val;renderFindingsList();}
+function filterFW(val,el){activeFwFilter=val;if(el){document.querySelectorAll('#fwChips .chip').forEach(c=>c.classList.remove('active'));el.classList.add('active');}renderMatrix();}
+function selectCat(el,cat){
+  if(el){document.querySelectorAll('.cat-btn').forEach(b=>b.classList.remove('active'));el.classList.add('active');}
+  activeCat=cat;
+  const n=cat==='all'?CONTROLS.length:cat==='FRONTIER'||cat==='CRITICAL'?CONTROLS.filter(c=>c.tier===cat).length:CONTROLS.filter(c=>c.cat===cat).length;
+  document.getElementById('tableTitle').textContent=cat==='all'?'All compensatory controls':cat==='FRONTIER'?'\u26a1 Frontier controls':cat==='CRITICAL'?'Critical controls':cat+' controls';
+  document.getElementById('tableSub').textContent=n+' controls';
+  renderTable();
+}
+function switchTab(name){
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
+  const tab=document.querySelector(`.nav-tab[data-tab="${name}"]`);if(tab)tab.classList.add('active');
+  const pane=document.getElementById('tab-'+name);if(pane)pane.classList.add('active');
+  if(name==='analytics')refreshCharts();
+  if(name==='heatmap')renderHeatMap();
+  if(name==='frontier')renderFrontierCards();
+  if(name==='scan-upload')renderFindingsList();
+  if(name==='test-matrix')renderMatrix();
+}
+
+// ═══ NAV CLICK WIRING ═══════════════════════════════════════════════════════
+document.getElementById('navTabs').addEventListener('click',e=>{
+  const tab=e.target.closest('.nav-tab');if(tab)switchTab(tab.dataset.tab);
+});
+
+// ═══ EXPORTS ═════════════════════════════════════════════════════════════════
+function exportCSV(){
+  const rows=[['Control ID','Tier','Name','Category','Severity','Frameworks (deduped)','Owner','Risk','PT Finding Ref','VM Finding Ref','Status']];
+  CONTROLS.forEach(c=>rows.push([c.id,c.tier,'"'+c.name+'"',c.cat,c.sev,'"'+(c.frameworks||'')+'"',c.owner||'',c.risk,c.pt_ref||'',c.vm_ref||'',results[c.id]||'Pending']));
+  download('cctool-v2-'+ts()+'.csv',rows.map(r=>r.join(',')).join('\n'));notify('CSV exported','info');
+}
+function exportJSON(){download('cctool-v2-'+ts()+'.json',JSON.stringify({controls:CONTROLS,findings:FINDINGS,results,rems,history:runHistory,exported:new Date().toISOString()},null,2));notify('JSON exported','info');}
+function exportEvidence(){download('evidence-'+ts()+'.txt',evidenceItems.map(e=>e.log).join('\n\n---\n\n'));}
+function download(f,d){const a=document.createElement('a');a.href='data:text/plain;charset=utf-8,'+encodeURIComponent(d);a.download=f;a.click();}
+function ts(){return new Date().toISOString().slice(0,10);}
+function setStatus(msg,cls){document.getElementById('statusText').textContent=msg;document.getElementById('statusDot').className='status-dot'+(cls?' '+cls:'');}
+function notify(msg,type){
+  const n=document.getElementById('notif'),icons={pass:'<i class="ti ti-check"></i>',fail:'<i class="ti ti-x"></i>',ft:'<i class="ti ti-bolt"></i>',info:'<i class="ti ti-info-circle"></i>'};
+  n.className='notif notif-'+(type||'info');document.getElementById('notifIcon').innerHTML=icons[type]||icons.info;document.getElementById('notifText').textContent=msg;
+  n.classList.add('show');setTimeout(()=>n.classList.remove('show'),4000);
+}
+function resetAll(){if(!confirm('Reset all test results?'))return;results={};rems={};runHistory=[];evidenceItems=[];document.getElementById('evLines').innerHTML='';renderAll();notify('Reset complete','info');}
+function renderAll(){buildCatButtons();renderTable();updateStats();renderFrontierCards();renderHeatMap();renderMatrix();renderHistory();renderRemediation();renderEvidenceVault();renderConnectors();renderFindingsList();document.getElementById('tableSub').textContent=CONTROLS.length+' controls ('+CONTROLS.filter(c=>c.tier==='FRONTIER').length+' Frontier, '+CONTROLS.filter(c=>c.tier==='CRITICAL').length+' Critical)';}
+
+renderAll();
+refreshCharts();
+</script>
+</body>
+</html>
